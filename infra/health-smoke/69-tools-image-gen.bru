@@ -1,0 +1,16 @@
+meta {
+  name: Tools — Image generation
+  type: http
+  seq: 69
+}
+
+get {
+  url: {{base_url}}/health/tools/image_gen
+}
+
+tests {
+  test("status is ok or degraded", function() {
+    expect([200]).to.include(res.status);
+    expect(["ok", "degraded"]).to.include(res.body.status);
+  });
+}

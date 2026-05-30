@@ -1,0 +1,23 @@
+meta {
+  name: Health — Database
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}/health/db
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("db status ok", function() {
+    expect(res.body.status).to.equal("ok");
+  });
+  test("latency present", function() {
+    expect(res.body).to.have.property("latency_ms");
+  });
+}

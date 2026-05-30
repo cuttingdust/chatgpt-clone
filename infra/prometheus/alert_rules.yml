@@ -1,0 +1,65 @@
+# Prometheus alert rules — Phase 6.4
+# Metrics: http_requests_total, http_request_duration_seconds_bucket, up
+
+groups:
+  - name: chatgpt-clone-backend
+    rules:
+      - alert: BackendHighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+            / sum(rate(http_requests_total[5m]))
+          ) > 0.05
+          and sum(rate(http_requests_total[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Backend 5xx rate above 5%
+          description: More than 5% of HTTP responses are 5xx over the last 5 minutes.
+
+      - alert: BackendHighLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Backend p95 latency above 2s
+          description: 95th percentile request latency exceeded 2 seconds for 10 minutes.
+
+      - alert: BackendScrapeDown
+        expr: |
+          count(up{job=~"backend.*"} == 1) == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: No backend Prometheus scrape target is UP
+          description: Prometheus cannot scrape any backend /metrics target for 3 minutes.
+
+  - name: chatgpt-clone-backup
+    rules:
+      - alert: BackupStale
+        expr: |
+          backup_last_success_timestamp{job="chatgpt_backup"} > 0
+          and (time() - backup_last_success_timestamp{job="chatgpt_backup"}) > 90000
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: Backup has not succeeded in over 25 hours
+          description: Pushgateway metric backup_last_success_timestamp is older than 25h — check backup-cron / make backup-all logs.
+
+      - alert: BackupComponentFailed
+        expr: |
+          backup_last_run_success{job="chatgpt_backup"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Backup component {{ $labels.component }} last run failed"
+          description: backup_last_run_success is 0 for component {{ $labels.component }}.

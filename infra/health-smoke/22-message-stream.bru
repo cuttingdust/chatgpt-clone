@@ -1,0 +1,40 @@
+meta {
+  name: Messages — send (SSE)
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{base_url}}/api/v1/conversations/{{conv_id}}/messages
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "content": "hello from smoke test"
+  }
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("content-type is event-stream", function() {
+    var ct = res.headers["content-type"] || "";
+    expect(ct).to.include("text/event-stream");
+  });
+  test("body contains reasoning event", function() {
+    expect(String(res.body)).to.include("event: reasoning");
+  });
+  test("body contains content event", function() {
+    expect(String(res.body)).to.include("event: content");
+  });
+  test("body contains done event", function() {
+    expect(String(res.body)).to.include("event: done");
+  });
+}

@@ -1,0 +1,44 @@
+# Phase 6.3 — WAF + Vault (External Secrets) example overlay
+# Requires: ingress-nginx (ModSecurity build) + External Secrets Operator + Vault
+
+ingress:
+  enabled: true
+  className: nginx
+  host: chatgpt.local
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "32m"
+
+waf:
+  enabled: true
+  modsecurity: true
+  owaspCoreRules: true
+  annotations:
+    nginx.ingress.kubernetes.io/limit-rpm: "120"
+
+secrets:
+  create: false
+
+vault:
+  externalSecrets:
+    enabled: true
+    refreshInterval: 1h
+    secretStore:
+      name: chatgpt-clone-vault
+      kind: ClusterSecretStore
+      create: true
+      createTokenSecret: true
+      token: dev-root-token
+      vault:
+        server: http://host.k3d.internal:8200
+        path: secret
+        version: v2
+        auth:
+          tokenSecretRef:
+            name: vault-token
+            namespace: default
+            key: token
+    remotePath: chatgpt-clone
+    mappings:
+      DATABASE_URL: database_url
+      REDIS_URL: redis_url
+      BACKEND_SECRET_KEY: backend_secret_key

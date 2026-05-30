@@ -1,0 +1,40 @@
+ChatGPT Clone has been deployed.
+
+Release: {{ .Release.Name }}
+Namespace: {{ .Release.Namespace }}
+
+Backend:
+  Service: {{ include "chatgpt-clone.fullname" . }}-backend:{{ .Values.backend.service.port }}
+  Health:  /health/live  /health/ready  /metrics
+
+Frontend:
+  Service: {{ include "chatgpt-clone.fullname" . }}-frontend:{{ .Values.frontend.service.port }}
+
+{{- if .Values.ingress.enabled }}
+
+Ingress host: {{ .Values.ingress.host }}
+{{- else }}
+
+Port-forward (local smoke):
+  kubectl port-forward svc/{{ include "chatgpt-clone.fullname" . }}-backend 8000:{{ .Values.backend.service.port }}
+  kubectl port-forward svc/{{ include "chatgpt-clone.fullname" . }}-frontend 3000:{{ .Values.frontend.service.port }}
+{{- end }}
+
+{{- if .Values.backend.autoscaling.enabled }}
+
+Backend HPA: {{ include "chatgpt-clone.fullname" . }}-backend ({{ .Values.backend.autoscaling.minReplicas }}-{{ .Values.backend.autoscaling.maxReplicas }} replicas)
+{{- end }}
+{{- if .Values.backend.pdb.enabled }}
+
+Backend PDB: minAvailable {{ .Values.backend.pdb.minAvailable }}
+{{- end }}
+{{- if .Values.frontend.autoscaling.enabled }}
+
+Frontend HPA: {{ include "chatgpt-clone.fullname" . }}-frontend ({{ .Values.frontend.autoscaling.minReplicas }}-{{ .Values.frontend.autoscaling.maxReplicas }} replicas)
+{{- end }}
+{{- if .Values.frontend.pdb.enabled }}
+
+Frontend PDB: minAvailable {{ .Values.frontend.pdb.minAvailable }}
+{{- end }}
+
+Note: Postgres / Redis must be reachable via secrets.databaseUrl / secrets.redisUrl.

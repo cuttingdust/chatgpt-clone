@@ -1,0 +1,25 @@
+meta {
+  name: Conversations — list
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{base_url}}/api/v1/conversations
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("response is array with at least one item", function() {
+    expect(res.body).to.be.an("array");
+    expect(res.body.length).to.be.at.least(1);
+  });
+}

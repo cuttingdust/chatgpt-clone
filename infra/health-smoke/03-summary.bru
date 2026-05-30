@@ -1,0 +1,54 @@
+meta {
+  name: Health — Summary
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/health/summary
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("has status field", function() {
+    expect(res.body).to.have.property("status");
+  });
+  test("has version field", function() {
+    expect(res.body).to.have.property("version");
+  });
+  test("has checked_at field", function() {
+    expect(res.body).to.have.property("checked_at");
+  });
+  test("overall is ok or degraded (LLM may be down externally)", function() {
+    // Service-level health: only `db` and `redis` being down should make
+    // the overall status `down`. An external LLM provider being temporarily
+    // unreachable (e.g. governor / rate-limit) is acceptable and should
+    // surface as `degraded`.
+    expect(["ok", "degraded"]).to.include(res.body.status);
+  });
+  test("db check is ok", function() {
+    expect(res.body.checks.db.status).to.equal("ok");
+  });
+  test("redis check is ok", function() {
+    expect(res.body.checks.redis.status).to.equal("ok");
+  });
+  test("tools:calculator is ok", function() {
+    expect(res.body.checks["tools:calculator"].status).to.equal("ok");
+  });
+  test("tools:web_search is present", function() {
+    expect(res.body.checks).to.have.property("tools:web_search");
+    expect(["ok", "degraded", "down"]).to.include(res.body.checks["tools:web_search"].status);
+  });
+  test("tools:stt is present", function() {
+    expect(res.body.checks).to.have.property("tools:stt");
+    expect(["ok", "degraded", "down"]).to.include(res.body.checks["tools:stt"].status);
+  });
+  test("tools:tts is present", function() {
+    expect(res.body.checks).to.have.property("tools:tts");
+    expect(["ok", "degraded", "down"]).to.include(res.body.checks["tools:tts"].status);
+  });
+}

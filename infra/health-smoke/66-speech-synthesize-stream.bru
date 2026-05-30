@@ -1,0 +1,37 @@
+meta {
+  name: Speech — Synthesize stream (mock)
+  type: http
+  seq: 66
+}
+
+post {
+  url: {{base_url}}/api/v1/speech/synthesize/stream
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "text": "你好，这是流式 smoke 测试。"
+  }
+}
+
+tests {
+  test("status is 200 or 502 when Edge-TTS unavailable", function() {
+    expect([200, 502]).to.include(res.status);
+  });
+  test("returns audio stream when synthesis succeeds", function() {
+    if (res.status !== 200) {
+      expect(res.body).to.have.property("detail");
+      return;
+    }
+    var ct = res.headers["content-type"] || "";
+    expect(ct).to.match(/audio\//);
+    var mockHdr = res.headers["x-tts-mock"] || res.headers["X-TTS-Mock"] || "";
+    expect(mockHdr === "true" || String(res.body).length > 0).to.equal(true);
+  });
+}

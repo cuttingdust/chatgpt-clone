@@ -1,0 +1,26 @@
+meta {
+  name: Knowledge — document download URL
+  type: http
+  seq: 47
+}
+
+get {
+  url: {{base_url}}/api/v1/knowledge-bases/{{kb_id}}/documents/{{doc_id}}/download
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("returns presigned download url", function() {
+    expect(res.body.download_url).to.match(/^https?:\/\//);
+    expect(res.body.filename).to.equal("smoke-notes.md");
+    expect(res.body.viewable).to.equal(true);
+    expect(res.body.expires_in).to.be.greaterThan(0);
+  });
+}

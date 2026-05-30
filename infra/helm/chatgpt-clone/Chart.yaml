@@ -1,0 +1,12 @@
+apiVersion: v2
+name: chatgpt-clone
+description: ChatGPT Clone — backend + frontend (Phase 6.1 Helm MVP)
+type: application
+version: 0.1.0
+appVersion: "0.0.1"
+keywords:
+  - chatgpt
+  - fastapi
+  - nextjs
+maintainers:
+  - name: chatgpt-clone

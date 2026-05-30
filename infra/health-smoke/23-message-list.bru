@@ -1,0 +1,31 @@
+meta {
+  name: Messages — list after stream
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{base_url}}/api/v1/conversations/{{conv_id}}/messages
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("has user + assistant messages", function() {
+    expect(res.body).to.be.an("array");
+    expect(res.body.length).to.be.at.least(2);
+    expect(res.body[0].role).to.equal("user");
+    expect(res.body[1].role).to.equal("assistant");
+  });
+  test("assistant has reasoning_content", function() {
+    expect(res.body[1].reasoning_content).to.be.a("string");
+    expect(res.body[1].reasoning_content.length).to.be.at.least(1);
+  });
+}

@@ -1,0 +1,43 @@
+meta {
+  name: Knowledge — document presign
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{base_url}}/api/v1/knowledge-bases/{{kb_id}}/documents/presign
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "filename": "smoke-notes.md",
+    "content_type": "text/markdown",
+    "size_bytes": 512
+  }
+}
+
+script:post-response {
+  if (res.body) {
+    bru.setVar("doc_id", res.body.document_id);
+    bru.setVar("doc_object_key", res.body.object_key);
+    bru.setVar("doc_upload_url", res.body.upload_url);
+  }
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("presign payload", function() {
+    expect(res.body.document_id).to.be.a("string");
+    expect(res.body.upload_url).to.match(/^https?:\/\//);
+    expect(res.body.object_key).to.include("smoke-notes.md");
+    expect(res.body.object_key).to.match(/^knowledge\//);
+  });
+}

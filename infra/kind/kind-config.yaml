@@ -1,0 +1,18 @@
+# kind cluster for local Helm installs (Phase 6.1)
+# Docs: https://kind.sigs.k8s.io/docs/user/quick-start/
+
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "ingress-ready=true"
+      - |
+        kind: ClusterConfiguration
+        # Docker Desktop Mac: apiserver/etcd startup can exceed default 4m
+        apiServer:
+          timeoutForControlPlane: 10m0s

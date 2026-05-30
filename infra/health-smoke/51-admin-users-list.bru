@@ -1,0 +1,28 @@
+meta {
+  name: Admin — list users
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{base_url}}/api/v1/admin/users
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("returns user array", function() {
+    expect(res.body).to.be.an("array");
+    expect(res.body.length).to.be.at.least(1);
+  });
+  test("includes seed admin", function() {
+    const emails = res.body.map(function(u) { return u.email; });
+    expect(emails).to.include("admin@test.local");
+  });
+}

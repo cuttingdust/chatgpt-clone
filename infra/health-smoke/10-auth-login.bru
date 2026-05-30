@@ -1,0 +1,34 @@
+meta {
+  name: Auth — Login with seed admin
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{base_url}}/api/v1/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "admin@test.local",
+    "password": "Admin@123456"
+  }
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("returns access token", function() {
+    expect(res.body).to.have.property("access_token");
+  });
+  test("user role is super_admin", function() {
+    expect(res.body.user.role).to.equal("super_admin");
+  });
+}
+
+script:post-response {
+  bru.setEnvVar("access_token", res.body.access_token);
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Health — Tools TTS
+  type: http
+  seq: 63
+}
+
+get {
+  url: {{base_url}}/health/tools/tts
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("tts tool is ok, degraded, or down", function() {
+    expect(["ok", "degraded", "down"]).to.include(res.body.status);
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: Knowledge — document list
+  type: http
+  seq: 46
+}
+
+get {
+  url: {{base_url}}/api/v1/knowledge-bases/{{kb_id}}/documents
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("includes uploaded document", function() {
+    expect(res.body).to.be.an("array");
+    const docId = bru.getVar("doc_id");
+    const found = res.body.find((d) => d.id === docId);
+    expect(found, "uploaded doc in list").to.exist;
+    expect(found.status).to.be.oneOf(["processing", "ready"]);
+  });
+}

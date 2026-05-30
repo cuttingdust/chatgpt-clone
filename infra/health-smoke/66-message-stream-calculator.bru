@@ -1,0 +1,41 @@
+meta {
+  name: Messages — calculator agent (SSE)
+  type: http
+  seq: 66
+}
+
+post {
+  url: {{base_url}}/api/v1/conversations/{{conv_id}}/messages
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "content": "计算 99+1"
+  }
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("content-type is event-stream", function() {
+    var ct = res.headers["content-type"] || "";
+    expect(ct).to.include("text/event-stream");
+  });
+  test("body contains tool_call event", function() {
+    expect(String(res.body)).to.include("event: tool_call");
+    expect(String(res.body)).to.include("calculator");
+  });
+  test("body contains answer 100", function() {
+    expect(String(res.body)).to.include("100");
+  });
+  test("body contains done event", function() {
+    expect(String(res.body)).to.include("event: done");
+  });
+}

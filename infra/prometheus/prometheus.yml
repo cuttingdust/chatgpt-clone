@@ -1,0 +1,43 @@
+# Prometheus config — scrapes backend /metrics (Phase 6.2)
+#
+# Two jobs cover common dev layouts:
+#   backend-host   → local `make be` on the host (host.docker.internal)
+#   backend-docker → backend service inside compose (`make up`)
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alert_rules.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: backend-host
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:8000"]
+        labels:
+          env: dev
+
+  - job_name: backend-docker
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["backend:8000"]
+        labels:
+          env: compose
+
+  - job_name: pushgateway
+    honor_labels: true
+    static_configs:
+      - targets: ["pushgateway:9091"]
+        labels:
+          env: dev

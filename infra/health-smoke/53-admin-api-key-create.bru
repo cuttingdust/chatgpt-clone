@@ -1,0 +1,41 @@
+meta {
+  name: Admin — create API key
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{base_url}}/api/v1/admin/api-keys
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "name": "smoke-api-key"
+  }
+}
+
+tests {
+  test("status is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+  test("returns secret once", function() {
+    expect(res.body.secret).to.be.a("string");
+    expect(res.body.secret).to.match(/^cgpt_/);
+    expect(res.body.key.name).to.equal("smoke-api-key");
+  });
+}
+
+script:post-response {
+  if (res.body && res.body.key) {
+    bru.setEnvVar("admin_api_key_id", res.body.key.id);
+  }
+  if (res.body && res.body.secret) {
+    bru.setEnvVar("api_key_secret", res.body.secret);
+  }
+}

@@ -1,0 +1,41 @@
+meta {
+  name: Models — catalog
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{base_url}}/api/v1/models
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("has default + models array", function() {
+    expect(res.body).to.have.property("default");
+    expect(res.body.models).to.be.an("array");
+    expect(res.body.models.length).to.be.at.least(4);
+  });
+  test("each model has required fields", function() {
+    res.body.models.forEach(function(m) {
+      expect(m).to.have.property("id");
+      expect(m).to.have.property("label");
+      expect(m).to.have.property("provider");
+      expect(m).to.have.property("supports_reasoning");
+      expect(m).to.have.property("available");
+      expect(m).to.have.property("mock");
+    });
+  });
+  test("deepseek reasoner is present and supports reasoning", function() {
+    var m = res.body.models.find(function(x) { return x.id === "deepseek/deepseek-reasoner"; });
+    expect(m).to.exist;
+    expect(m.supports_reasoning).to.equal(true);
+  });
+}

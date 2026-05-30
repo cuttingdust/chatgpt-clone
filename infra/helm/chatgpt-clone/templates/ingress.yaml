@@ -1,0 +1,66 @@
+{{- if .Values.ingress.enabled }}
+{{- $backendSvc := printf "%s-backend" (include "chatgpt-clone.fullname" .) -}}
+{{- $frontendSvc := printf "%s-frontend" (include "chatgpt-clone.fullname" .) -}}
+{{- if .Values.rollouts.enabled }}
+  {{- if eq .Values.rollouts.strategy "blueGreen" }}
+    {{- $backendSvc = printf "%s-backend-active" (include "chatgpt-clone.fullname" .) -}}
+    {{- $frontendSvc = printf "%s-frontend-active" (include "chatgpt-clone.fullname" .) -}}
+  {{- else }}
+    {{- $backendSvc = printf "%s-backend-stable" (include "chatgpt-clone.fullname" .) -}}
+    {{- $frontendSvc = printf "%s-frontend-stable" (include "chatgpt-clone.fullname" .) -}}
+  {{- end }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "chatgpt-clone.fullname" . }}
+  labels:
+    {{- include "chatgpt-clone.labels" . | nindent 4 }}
+  annotations:
+    {{- if and .Values.rollouts.enabled (eq .Values.rollouts.strategy "canary") (eq .Values.rollouts.trafficRouting "nginx") }}
+    nginx.ingress.kubernetes.io/canary: "false"
+    {{- end }}
+    {{- include "chatgpt-clone.ingress.annotations" . | nindent 4 }}
+spec:
+  {{- if .Values.ingress.className }}
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $backendSvc }}
+                port:
+                  number: {{ .Values.backend.service.port }}
+          - path: /health
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $backendSvc }}
+                port:
+                  number: {{ .Values.backend.service.port }}
+          - path: /metrics
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $backendSvc }}
+                port:
+                  number: {{ .Values.backend.service.port }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $frontendSvc }}
+                port:
+                  number: {{ .Values.frontend.service.port }}
+  {{- if .Values.ingress.tls }}
+  tls:
+    - hosts:
+        - {{ .Values.ingress.host | quote }}
+      secretName: {{ include "chatgpt-clone.fullname" . }}-tls
+  {{- end }}
+{{- end }}

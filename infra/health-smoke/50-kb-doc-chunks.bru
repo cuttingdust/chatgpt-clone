@@ -1,0 +1,24 @@
+meta {
+  name: Knowledge — document chunks list
+  type: http
+  seq: 48
+}
+
+get {
+  url: {{base_url}}/api/v1/knowledge-bases/{{kb_id}}/documents/{{doc_id}}/chunks
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("returns chunk array", function() {
+    expect(res.body).to.be.an("array");
+    // doc may still be processing right after confirm — empty array is ok
+  });
+}

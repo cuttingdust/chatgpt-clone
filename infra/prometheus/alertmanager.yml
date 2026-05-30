@@ -1,0 +1,2 @@
+# Legacy path — compose uses alertmanager-render.sh + templates at container start.
+# Set SLACK_WEBHOOK_URL and/or PAGERDUTY_ROUTING_KEY in .env, then make up-obs.

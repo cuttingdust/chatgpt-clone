@@ -1,0 +1,26 @@
+meta {
+  name: Knowledge — document PUT to MinIO
+  type: http
+  seq: 44
+}
+
+put {
+  url: {{doc_upload_url}}
+  body: text
+}
+
+headers {
+  Content-Type: text/markdown
+}
+
+body:text {
+  # Smoke test markdown
+
+  RAG pipeline smoke document.
+}
+
+tests {
+  test("MinIO PUT succeeds", function() {
+    expect(res.status).to.be.oneOf([200, 204]);
+  });
+}

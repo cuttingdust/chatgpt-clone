@@ -1,0 +1,20 @@
+meta {
+  name: Health — Tools STT
+  type: http
+  seq: 62
+}
+
+get {
+  url: {{base_url}}/health/tools/stt
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("stt tool is ok or degraded", function() {
+    expect(["ok", "degraded"]).to.include(res.body.status);
+  });
+}

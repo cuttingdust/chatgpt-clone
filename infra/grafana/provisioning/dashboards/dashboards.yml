@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: chatgpt-clone
+    orgId: 1
+    folder: ChatGPT Clone
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

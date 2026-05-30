@@ -1,0 +1,14 @@
+{{- if .Values.backend.pdb.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "chatgpt-clone.fullname" . }}-backend
+  labels:
+    {{- include "chatgpt-clone.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+spec:
+  minAvailable: {{ .Values.backend.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "chatgpt-clone.backend.selectorLabels" . | nindent 6 }}
+{{- end }}

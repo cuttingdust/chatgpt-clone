@@ -1,0 +1,27 @@
+meta {
+  name: Uploads — confirm rejects foreign key
+  type: http
+  seq: 32
+}
+
+post {
+  url: {{base_url}}/api/v1/uploads/avatar/confirm
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "object_key": "avatars/not-my-user-id/somefile.png"
+  }
+}
+
+tests {
+  test("status is 403 (ownership check)", function() {
+    expect(res.status).to.equal(403);
+  });
+}

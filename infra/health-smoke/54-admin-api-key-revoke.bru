@@ -1,0 +1,20 @@
+meta {
+  name: Admin — revoke API key
+  type: http
+  seq: 58
+}
+
+delete {
+  url: {{base_url}}/api/v1/admin/api-keys/{{admin_api_key_id}}
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("status is 204", function() {
+    expect(res.status).to.equal(204);
+  });
+}

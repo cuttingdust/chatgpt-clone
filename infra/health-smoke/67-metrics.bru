@@ -1,0 +1,26 @@
+meta {
+  name: Observability — Prometheus metrics
+  type: http
+  seq: 67
+}
+
+get {
+  url: {{base_url}}/metrics
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("content-type is prometheus text", function() {
+    var ct = res.headers["content-type"] || "";
+    expect(ct).to.include("text/plain");
+  });
+  test("contains core metric names", function() {
+    var body = String(res.body);
+    expect(body).to.include("http_requests_total");
+    expect(body).to.include("app_info");
+  });
+}

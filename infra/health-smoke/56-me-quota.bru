@@ -1,0 +1,24 @@
+meta {
+  name: Me — quota status
+  type: http
+  seq: 56
+}
+
+get {
+  url: {{base_url}}/api/v1/me/quota
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("has daily_tokens_used", function() {
+    expect(res.body).to.have.property("daily_tokens_used");
+  });
+}

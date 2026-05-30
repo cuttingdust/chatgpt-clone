@@ -1,0 +1,50 @@
+# Alertmanager — Slack + PagerDuty (critical → PagerDuty, all → Slack)
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: slack
+  group_by: ["alertname", "severity"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity = critical
+      receiver: pagerduty
+      continue: true
+
+receivers:
+  - name: slack
+    slack_configs:
+      - api_url: "__SLACK_WEBHOOK_URL__"
+        channel: "__SLACK_CHANNEL__"
+        username: "__SLACK_USERNAME__"
+        send_resolved: true
+        title: '{{ .Status | toUpper }} · {{ .CommonLabels.alertname }}'
+        text: |-
+          {{ range .Alerts -}}
+          *{{ .Labels.severity }}* {{ .Annotations.summary }}
+          {{ if .Annotations.description }}{{ .Annotations.description }}{{ end }}
+          {{ end }}
+  - name: pagerduty
+    pagerduty_configs:
+      - routing_key: "__PAGERDUTY_ROUTING_KEY__"
+        send_resolved: true
+        severity: '{{ if eq .CommonLabels.severity "critical" }}critical{{ else }}warning{{ end }}'
+        description: '{{ .CommonAnnotations.summary }}'
+        class: '{{ .CommonLabels.alertname }}'
+        component: chatgpt-clone
+        details:
+          summary: '{{ .CommonAnnotations.summary }}'
+          description: '{{ .CommonAnnotations.description }}'
+          status: '{{ .Status }}'
+          alertname: '{{ .CommonLabels.alertname }}'
+
+inhibit_rules:
+  - source_matchers:
+      - severity = critical
+    target_matchers:
+      - severity = warning
+    equal: ["alertname"]

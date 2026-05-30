@@ -1,0 +1,16 @@
+meta {
+  name: Tools — Code sandbox
+  type: http
+  seq: 68
+}
+
+get {
+  url: {{base_url}}/health/tools/sandbox
+}
+
+tests {
+  test("status is ok or degraded", function() {
+    expect([200]).to.include(res.status);
+    expect(["ok", "degraded"]).to.include(res.body.status);
+  });
+}

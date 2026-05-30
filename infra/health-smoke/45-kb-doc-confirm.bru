@@ -1,0 +1,36 @@
+meta {
+  name: Knowledge — document confirm
+  type: http
+  seq: 45
+}
+
+post {
+  url: {{base_url}}/api/v1/knowledge-bases/{{kb_id}}/documents/confirm
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "document_id": "{{doc_id}}",
+    "object_key": "{{doc_object_key}}",
+    "filename": "smoke-notes.md",
+    "content_type": "text/markdown",
+    "size_bytes": 512
+  }
+}
+
+tests {
+  test("status is 201", function() {
+    expect(res.status).to.equal(201);
+  });
+  test("document is processing", function() {
+    expect(res.body.id).to.equal(bru.getVar("doc_id"));
+    expect(res.body.status).to.equal("processing");
+    expect(res.body.filename).to.equal("smoke-notes.md");
+  });
+}

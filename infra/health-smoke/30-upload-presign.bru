@@ -1,0 +1,50 @@
+meta {
+  name: Uploads — avatar presign
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{base_url}}/api/v1/uploads/avatar/presign
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "filename": "smoke-avatar.png",
+    "content_type": "image/png",
+    "size_bytes": 4096
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.object_key) {
+    bru.setVar("avatar_object_key", res.body.object_key);
+  }
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("has presigned PUT url", function() {
+    expect(res.body.upload_url).to.match(/^https?:\/\//);
+    expect(res.body.method).to.equal("PUT");
+  });
+  test("object_key under avatars/ prefix", function() {
+    expect(res.body.object_key).to.match(/^avatars\//);
+    expect(res.body.object_key).to.include("smoke-avatar.png");
+  });
+  test("public_url is browser-accessible", function() {
+    expect(res.body.public_url).to.match(/^https?:\/\//);
+    expect(res.body.public_url).to.include(res.body.object_key);
+  });
+  test("expires_in is positive", function() {
+    expect(res.body.expires_in).to.be.greaterThan(0);
+  });
+}

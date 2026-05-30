@@ -1,0 +1,144 @@
+# Default values for chatgpt-clone.
+# Postgres / Redis / MinIO are expected as external services in this MVP chart.
+
+global:
+  env: dev
+
+nameOverride: ""
+fullnameOverride: ""
+
+imagePullSecrets: []
+
+backend:
+  replicaCount: 1
+  image:
+    repository: chatgpt-clone-backend
+    tag: "0.0.1"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8000
+  resources: {}
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 80
+  pdb:
+    enabled: false
+    minAvailable: 1
+  env:
+    LLM_MOCK_MODE: auto
+    OTEL_TRACES_ENABLED: auto
+  otelExporterOtlpEndpoint: ""
+
+frontend:
+  replicaCount: 1
+  image:
+    repository: chatgpt-clone-frontend
+    tag: "0.0.1"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 3000
+  resources: {}
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 80
+  pdb:
+    enabled: false
+    minAvailable: 1
+  env:
+    NEXT_PUBLIC_USE_MOCK: "false"
+    NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+
+secrets:
+  databaseUrl: postgresql+psycopg://chatgpt:chatgpt_pw@postgres:5432/chatgpt
+  redisUrl: redis://redis:6379/0
+  backendSecretKey: please-change-me-in-prod
+  create: true
+
+# Ingress WAF — nginx ModSecurity + OWASP CRS (Phase 6.3)
+# Requires ingress-nginx with ModSecurity module (see infra/security/waf/README.md)
+waf:
+  enabled: false
+  modsecurity: true
+  owaspCoreRules: true
+  annotations: {}
+
+# Vault + External Secrets Operator (Phase 6.3)
+# When externalSecrets.enabled, set secrets.create: false
+vault:
+  externalSecrets:
+    enabled: false
+    refreshInterval: 1h
+    secretStore:
+      name: chatgpt-clone-vault
+      kind: ClusterSecretStore
+      create: false
+      vault:
+        server: http://vault.vault.svc:8200
+        path: secret
+        version: v2
+        auth:
+          tokenSecretRef:
+            name: vault-token
+            namespace: ""
+            key: token
+      createTokenSecret: false
+      token: ""
+    remotePath: chatgpt-clone
+    mappings:
+      DATABASE_URL: database_url
+      REDIS_URL: redis_url
+      BACKEND_SECRET_KEY: backend_secret_key
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: chatgpt.local
+  tls: false
+
+serviceAccount:
+  create: true
+  name: ""
+
+# Argo Rollouts — optional blue/green or canary (Phase 6.1)
+rollouts:
+  enabled: false
+  strategy: canary  # canary | blueGreen
+  trafficRouting: nginx  # nginx | none — nginx requires ingress.enabled + ingress-nginx
+  canary:
+    steps:
+      - setWeight: 20
+      - pause: {}
+      - setWeight: 50
+      - pause:
+          duration: 5m
+      - setWeight: 100
+  blueGreen:
+    autoPromotionEnabled: false
+    scaleDownDelaySeconds: 30
+    previewReplicaCount: 1
+
+backup:
+  enabled: false
+  retentionDays: 7
+  pvc:
+    size: 5Gi
+    storageClassName: ""
+  postgres:
+    enabled: true
+    schedule: "0 3 * * *"
+    image: postgres:16-alpine
+  minio:
+    enabled: true
+    schedule: "0 4 * * *"
+    image: minio/mc:latest
+    endpoint: http://minio:9000
+    bucket: chatgpt-files
+    accessKey: minioadmin
+    secretKey: minioadmin

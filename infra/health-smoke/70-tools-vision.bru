@@ -1,0 +1,17 @@
+meta {
+  name: Tools — Vision (Qwen-VL)
+  type: http
+  seq: 70
+}
+
+get {
+  url: {{base_url}}/health/tools/vision
+}
+
+tests {
+  test("status is ok or degraded", function() {
+    expect([200]).to.include(res.status);
+    expect(["ok", "degraded"]).to.include(res.body.status);
+    expect(res.body.detail).to.include("Qwen");
+  });
+}

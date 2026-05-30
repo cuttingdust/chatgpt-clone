@@ -1,0 +1,47 @@
+{{- if .Values.rollouts.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: {{ include "chatgpt-clone.fullname" . }}-backend
+  labels:
+    {{- include "chatgpt-clone.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+spec:
+  {{- if not .Values.backend.autoscaling.enabled }}
+  replicas: {{ .Values.backend.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "chatgpt-clone.backend.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "chatgpt-clone.backend.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- include "chatgpt-clone.backend.podSpec" . | nindent 6 }}
+  strategy:
+    {{- include "chatgpt-clone.rollouts.backend.strategy" . | nindent 4 }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: {{ include "chatgpt-clone.fullname" . }}-frontend
+  labels:
+    {{- include "chatgpt-clone.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontend
+spec:
+  {{- if not .Values.frontend.autoscaling.enabled }}
+  replicas: {{ .Values.frontend.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "chatgpt-clone.frontend.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "chatgpt-clone.frontend.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- include "chatgpt-clone.frontend.podSpec" . | nindent 6 }}
+  strategy:
+    {{- include "chatgpt-clone.rollouts.frontend.strategy" . | nindent 4 }}
+{{- end }}

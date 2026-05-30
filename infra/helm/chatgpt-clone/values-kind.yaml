@@ -1,0 +1,60 @@
+# kind 本地集群 overrides — Postgres/Redis 用宿主机 docker-compose (make up-deps)
+# Pods 经 host.docker.internal 访问 Mac/Windows Docker Desktop 上的 5432/6379
+
+global:
+  env: dev
+
+backend:
+  replicaCount: 1
+  image:
+    repository: chatgpt-clone-backend
+    tag: local
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
+  pdb:
+    enabled: true
+    minAvailable: 1
+  env:
+    LLM_MOCK_MODE: always
+    OTEL_TRACES_ENABLED: never
+  otelExporterOtlpEndpoint: ""
+
+frontend:
+  replicaCount: 1
+  image:
+    repository: chatgpt-clone-frontend
+    tag: local
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
+  pdb:
+    enabled: true
+    minAvailable: 1
+  env:
+    NEXT_PUBLIC_USE_MOCK: "false"
+    # 浏览器访问：kind-port-forward 后前端 localhost:3000 → API localhost:8000
+    NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+
+secrets:
+  databaseUrl: postgresql+psycopg://chatgpt:chatgpt_pw@host.docker.internal:5432/chatgpt
+  redisUrl: redis://host.docker.internal:6379/0
+  backendSecretKey: please-change-me-in-kind
+  create: true
+
+ingress:
+  enabled: false

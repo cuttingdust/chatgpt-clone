@@ -1,0 +1,24 @@
+meta {
+  name: Knowledge — list
+  type: http
+  seq: 40
+}
+
+get {
+  url: {{base_url}}/api/v1/knowledge-bases
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("response is array", function() {
+    expect(Array.isArray(res.body)).to.equal(true);
+  });
+}

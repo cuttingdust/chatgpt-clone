@@ -1,0 +1,35 @@
+meta {
+  name: Messages — regenerate (SSE)
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{base_url}}/api/v1/conversations/{{conv_id}}/regenerate
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("content-type is event-stream", function() {
+    var ct = res.headers["content-type"] || "";
+    expect(ct).to.include("text/event-stream");
+  });
+  test("body contains content event", function() {
+    expect(String(res.body)).to.include("event: content");
+  });
+  test("body contains done event", function() {
+    expect(String(res.body)).to.include("event: done");
+  });
+}

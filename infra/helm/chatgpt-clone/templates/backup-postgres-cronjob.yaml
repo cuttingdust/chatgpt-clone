@@ -1,0 +1,58 @@
+{{- if and .Values.backup.enabled .Values.backup.postgres.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "chatgpt-clone.fullname" . }}-pg-backup
+  labels:
+    {{- include "chatgpt-clone.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backup
+spec:
+  schedule: {{ .Values.backup.postgres.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            {{- include "chatgpt-clone.selectorLabels" . | nindent 12 }}
+            app.kubernetes.io/component: backup
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: {{ include "chatgpt-clone.serviceAccountName" . }}
+          containers:
+            - name: pg-backup
+              image: {{ .Values.backup.postgres.image | quote }}
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ include "chatgpt-clone.fullname" . }}-secrets
+                      key: DATABASE_URL
+                - name: RETENTION_DAYS
+                  value: {{ .Values.backup.retentionDays | quote }}
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  PGURL="${DATABASE_URL/postgresql+psycopg/postgresql}"
+                  STAMP="$(date +%Y%m%d-%H%M%S)"
+                  OUT="/backup/chatgpt-${STAMP}.sql.gz"
+                  pg_dump "$PGURL" --no-owner --no-acl | gzip -c > "$OUT"
+                  BYTES="$(wc -c < "$OUT" | tr -d ' ')"
+                  if [ "$BYTES" -lt 100 ]; then
+                    echo "backup too small: $BYTES bytes" >&2
+                    exit 1
+                  fi
+                  echo "wrote $OUT ($BYTES bytes)"
+                  find /backup -name 'chatgpt-*.sql.gz' -mtime +"${RETENTION_DAYS}" -delete 2>/dev/null || true
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: {{ include "chatgpt-clone.fullname" . }}-backup
+{{- end }}

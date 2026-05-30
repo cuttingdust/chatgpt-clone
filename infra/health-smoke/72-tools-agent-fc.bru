@@ -1,0 +1,18 @@
+meta {
+  name: Tools — Agent FC
+  type: http
+  seq: 72
+}
+
+get {
+  url: {{base_url}}/health/tools/agent_fc
+}
+
+tests {
+  test("status is ok", function() {
+    expect([200]).to.include(res.status);
+    expect(res.body.status).to.equal("ok");
+    expect(res.body.detail).to.include("calculator");
+    expect(res.body.detail).to.include("web_search");
+  });
+}

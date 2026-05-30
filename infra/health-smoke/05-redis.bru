@@ -1,0 +1,20 @@
+meta {
+  name: Health — Redis
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{base_url}}/health/redis
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("redis status ok", function() {
+    expect(res.body.status).to.equal("ok");
+  });
+}

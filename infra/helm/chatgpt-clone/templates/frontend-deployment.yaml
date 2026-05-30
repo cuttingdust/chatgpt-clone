@@ -1,0 +1,22 @@
+{{- if not .Values.rollouts.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "chatgpt-clone.fullname" . }}-frontend
+  labels:
+    {{- include "chatgpt-clone.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontend
+spec:
+  {{- if not .Values.frontend.autoscaling.enabled }}
+  replicas: {{ .Values.frontend.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "chatgpt-clone.frontend.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "chatgpt-clone.frontend.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- include "chatgpt-clone.frontend.podSpec" . | nindent 6 }}
+{{- end }}

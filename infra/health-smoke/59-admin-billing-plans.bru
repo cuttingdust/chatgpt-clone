@@ -1,0 +1,26 @@
+meta {
+  name: Admin — billing plans list
+  type: http
+  seq: 60
+}
+
+get {
+  url: {{base_url}}/api/v1/admin/billing/plans
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("has free and pro plans", function() {
+    var slugs = res.body.map(function(p) { return p.slug; });
+    expect(slugs).to.include("free");
+    expect(slugs).to.include("pro");
+  });
+}

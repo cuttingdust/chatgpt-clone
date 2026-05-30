@@ -1,0 +1,61 @@
+# k3d 本地集群 overrides（Colima / Docker Desktop + make k3d-up）
+# Postgres/Redis 在 compose（make up-deps）；Pod 经 Docker 网关访问宿主机端口。
+# Makefile 会自动探测网关 IP 并 --set secrets.databaseUrl / secrets.redisUrl。
+
+global:
+  env: dev
+
+backend:
+  replicaCount: 1
+  image:
+    repository: chatgpt-clone-backend
+    tag: local
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
+  pdb:
+    enabled: true
+    minAvailable: 1
+  env:
+    LLM_MOCK_MODE: always
+    OTEL_TRACES_ENABLED: never
+  otelExporterOtlpEndpoint: ""
+
+frontend:
+  replicaCount: 1
+  image:
+    repository: chatgpt-clone-frontend
+    tag: local
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
+  pdb:
+    enabled: true
+    minAvailable: 1
+  env:
+    NEXT_PUBLIC_USE_MOCK: "false"
+    NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+
+secrets:
+  # 占位 — make k3d-install 会用探测到的 K3D_HOST_GATEWAY 覆盖
+  databaseUrl: postgresql+psycopg://chatgpt:chatgpt_pw@172.21.0.1:5432/chatgpt
+  redisUrl: redis://172.21.0.1:6379/0
+  backendSecretKey: please-change-me-in-k3d
+  create: true
+
+ingress:
+  enabled: false

@@ -1,0 +1,21 @@
+meta {
+  name: Health — Tools Calculator
+  type: http
+  seq: 60
+}
+
+get {
+  url: {{base_url}}/health/tools/calculator
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("calculator tool is ok", function() {
+    expect(res.body.status).to.equal("ok");
+    expect(res.body.detail).to.include("7");
+  });
+}

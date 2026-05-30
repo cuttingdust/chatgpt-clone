@@ -1,0 +1,33 @@
+meta {
+  name: Speech — Transcribe (mock)
+  type: http
+  seq: 64
+}
+
+post {
+  url: {{base_url}}/api/v1/speech/transcribe
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:multipart-form {
+  file: @file(./fixtures/speech-mock.webm)
+  language: zh
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("returns transcribed text", function() {
+    expect(res.body).to.have.property("text");
+    expect(res.body.text.length).to.be.above(0);
+  });
+  test("mock flag present", function() {
+    expect(res.body).to.have.property("mock");
+  });
+}

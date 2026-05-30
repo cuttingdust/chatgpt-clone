@@ -1,0 +1,29 @@
+meta {
+  name: Health — Readiness
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}/health/ready
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("db check present", function() {
+    expect(res.body.checks).to.have.property("db");
+  });
+  test("redis check present", function() {
+    expect(res.body.checks).to.have.property("redis");
+  });
+  test("db status not down", function() {
+    expect(res.body.checks.db.status).to.not.equal("down");
+  });
+  test("redis status not down", function() {
+    expect(res.body.checks.redis.status).to.not.equal("down");
+  });
+}

@@ -1,0 +1,23 @@
+meta {
+  name: Health — Liveness
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/health/live
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("body status is ok", function() {
+    expect(res.body.status).to.equal("ok");
+  });
+  test("response time < 500ms", function() {
+    expect(res.responseTime).to.be.below(500);
+  });
+}

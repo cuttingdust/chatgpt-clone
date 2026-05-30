@@ -1,0 +1,26 @@
+meta {
+  name: Admin — usage summary
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{base_url}}/api/v1/admin/usage/summary?days=7
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("has usage summary fields", function() {
+    expect(res.body).to.have.property("total_requests");
+    expect(res.body).to.have.property("total_tokens");
+    expect(res.body).to.have.property("total_cost_usd");
+    expect(res.body.days).to.equal(7);
+  });
+}

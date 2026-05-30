@@ -1,0 +1,40 @@
+# Argo Rollouts example — canary with nginx traffic splitting (Phase 6.1)
+# Requires: kubectl apply argo-rollouts controller + ingress-nginx in cluster
+
+rollouts:
+  enabled: true
+  strategy: canary
+  trafficRouting: nginx
+
+ingress:
+  enabled: true
+  className: nginx
+  host: chatgpt.local
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "32m"
+
+backend:
+  replicaCount: 2
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  pdb:
+    enabled: true
+
+frontend:
+  replicaCount: 2
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+  pdb:
+    enabled: true
