@@ -129,7 +129,9 @@ class TestSpeechApi:
         chunks: list[bytes] = []
         async for chunk in r.aiter_bytes():
             chunks.append(chunk)
-        assert len(chunks) >= 2
+        # ASGITransport may coalesce multiple StreamingResponse yields into one
+        # client chunk; byte integrity is the transport-independent contract.
+        assert len(chunks) >= 1
         assert len(b"".join(chunks)) > 44
 
         get_settings.cache_clear()  # type: ignore[attr-defined]
@@ -144,6 +146,7 @@ class TestSpeechApi:
             headers={"Authorization": f"Bearer {token}"},
             json={"text": "   "},
         )
-        assert r.status_code == 422
+        assert r.status_code == 400
+        assert r.json()["detail"] == "朗读文本为空"
 
         get_settings.cache_clear()  # type: ignore[attr-defined]

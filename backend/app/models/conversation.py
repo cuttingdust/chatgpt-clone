@@ -1,29 +1,30 @@
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from uuid import uuid4
 
 from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, String, Text
-from sqlalchemy.dialects.postgresql import ENUM as PgEnum
+from sqlalchemy.dialects.postgresql import ENUM as PG_ENUM
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
 
 def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _uuid() -> str:
     return str(uuid4())
 
 
-class MessageRole(str, Enum):
+class MessageRole(StrEnum):
     USER = "user"
     ASSISTANT = "assistant"
     SYSTEM = "system"
 
 
-class MessageStatus(str, Enum):
+class MessageStatus(StrEnum):
     PENDING = "pending"
     STREAMING = "streaming"
     COMPLETED = "completed"
@@ -40,7 +41,7 @@ class Conversation(Base):
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False, default="新对话")
-    model: Mapped[str] = mapped_column(String(128), nullable=False, default="deepseek/deepseek-reasoner")
+    model: Mapped[str] = mapped_column(String(128), nullable=False, default="deepseek/deepseek-v4-flash")
     system_prompt: Mapped[str | None] = mapped_column(Text, nullable=True)
     knowledge_base_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("knowledge_bases.id", ondelete="SET NULL"), nullable=True, index=True
@@ -71,7 +72,7 @@ class Message(Base):
         String(36), ForeignKey("messages.id", ondelete="SET NULL"), nullable=True
     )
     role: Mapped[MessageRole] = mapped_column(
-        PgEnum(MessageRole, name="message_role", create_type=True, values_callable=lambda x: [e.value for e in x]),
+        PG_ENUM(MessageRole, name="message_role", create_type=True, values_callable=lambda x: [e.value for e in x]),
         nullable=False,
     )
     content: Mapped[str] = mapped_column(Text, nullable=False, default="")
@@ -88,11 +89,13 @@ class Message(Base):
     model: Mapped[str | None] = mapped_column(String(128), nullable=True)
 
     status: Mapped[MessageStatus] = mapped_column(
-        PgEnum(MessageStatus, name="message_status", create_type=True, values_callable=lambda x: [e.value for e in x]),
+        PG_ENUM(MessageStatus, name="message_status", create_type=True, values_callable=lambda x: [e.value for e in x]),
         default=MessageStatus.COMPLETED,
         nullable=False,
     )
-    citations: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    citations: Mapped[list | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=True
+    )
     tool_calls: Mapped[list | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utc_now, nullable=False

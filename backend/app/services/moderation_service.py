@@ -148,7 +148,6 @@ def check_user_messages(messages: list[dict], *, source: str = "openai_compat") 
 
 async def check_moderation_health() -> tuple[str, str | None]:
     """Return (status, detail) for /health/security."""
-    settings = get_settings()
     if not security_input_checks_enabled() and not output_moderation_enabled():
         return "degraded", "input/output checks disabled"
 

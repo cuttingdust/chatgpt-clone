@@ -16,12 +16,12 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.core.config import get_settings
 from app.db import session as db_session
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.models import Chunk, Document, KnowledgeBase  # noqa: F401
-from app.core.config import get_settings
 from app.services import document_service, storage_service
 
 get_settings.cache_clear()  # type: ignore[attr-defined]

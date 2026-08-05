@@ -34,7 +34,7 @@ tests {
     });
   });
   test("deepseek reasoner is present and supports reasoning", function() {
-    var m = res.body.models.find(function(x) { return x.id === "deepseek/deepseek-reasoner"; });
+    var m = res.body.models.find(function(x) { return x.id === "deepseek/deepseek-v4-flash"; });
     expect(m).to.exist;
     expect(m.supports_reasoning).to.equal(true);
   });

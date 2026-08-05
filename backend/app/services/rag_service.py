@@ -144,7 +144,7 @@ async def _hybrid_retrieve_postgres(
     if not ranks:
         return []
 
-    ordered_ids = sorted(ranks, key=ranks.get, reverse=True)[:limit]
+    ordered_ids = sorted(ranks, key=lambda chunk_id: ranks[chunk_id], reverse=True)[:limit]
     result = await db.execute(
         select(Chunk, Document)
         .join(Document, Chunk.document_id == Document.id)

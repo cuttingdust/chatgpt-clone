@@ -5,12 +5,13 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
-from typing import Any
+from typing import Any, TypeVar
 from uuid import uuid4
 
 from app.services import image_gen_service
 
 logger = logging.getLogger(__name__)
+ToolResult = TypeVar("ToolResult")
 
 
 def tool_result_for_sse(result: Any) -> str:
@@ -29,8 +30,8 @@ async def run_tool_flow(
     *,
     tool_name: str,
     arguments: dict[str, Any],
-    run: Callable[[], str | Awaitable[str]],
-    format_answer: Callable[[str], str],
+    run: Callable[[], Awaitable[ToolResult]],
+    format_answer: Callable[[ToolResult], str],
 ) -> AsyncIterator[dict[str, Any]]:
     tool_id = f"{tool_name[:4]}_{uuid4().hex[:8]}"
     yield {
@@ -41,11 +42,7 @@ async def run_tool_flow(
         "phase": "start",
     }
     try:
-        outcome = run()
-        if asyncio.iscoroutine(outcome):
-            result = await outcome
-        else:
-            result = outcome
+        result = await run()
         yield {
             "type": "tool_call",
             "id": tool_id,

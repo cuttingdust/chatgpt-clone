@@ -92,7 +92,7 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> str:
         expression = arguments.get("expression")
         if not isinstance(expression, str) or not expression.strip():
             raise ValueError("expression is required")
-        return safe_calculate(expression)
+        return safe_calculate(_extract_arithmetic_fragment(expression) or expression)
     if name == "web_search":
         raise ValueError("web_search requires async dispatch via tool_registry")
     raise ValueError(f"Unknown tool: {name}")
@@ -103,6 +103,24 @@ _CALC_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"^calc[:\s]+(.+)", re.I),
     re.compile(r"^([\d\.\s\+\-\*\/\(\)×÷]+)\s*[=?？]*$"),
 ]
+
+
+def _extract_arithmetic_fragment(candidate: str) -> str | None:
+    normalized = (
+        candidate.replace("乘以", "*")
+        .replace("除以", "/")
+        .replace("加上", "+")
+        .replace("减去", "-")
+        .replace("×", "*")
+        .replace("÷", "/")
+    )
+    fragments = [part.strip() for part in re.findall(r"[\d\.\s\+\-\*\/\(\)]+", normalized)]
+    valid = [
+        part
+        for part in fragments
+        if re.search(r"\d", part) and re.search(r"[\+\-\*\/]", part)
+    ]
+    return max(valid, key=len) if valid else None
 
 
 def extract_search_query(user_text: str) -> str | None:
@@ -132,6 +150,7 @@ def extract_calculator_expression(user_text: str) -> str | None:
         if not match:
             continue
         expr = match.group(1).strip().rstrip("=?？")
-        if re.search(r"\d", expr):
-            return expr
+        fragment = _extract_arithmetic_fragment(expr)
+        if fragment:
+            return fragment
     return None

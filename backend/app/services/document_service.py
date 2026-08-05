@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -16,7 +16,6 @@ from app.models.knowledge import (
     Chunk,
     Document,
     DocumentStatus,
-    KnowledgeBase,
     KnowledgeBaseStatus,
 )
 from app.models.user import User
@@ -27,8 +26,8 @@ from app.schemas.knowledge import (
     DocumentPresignResponse,
 )
 from app.services import knowledge_service, storage_service
-from app.services.scan_service import ScanBlockedError, scan_bytes_async
 from app.services.ingest_service import run_document_ingest
+from app.services.scan_service import ScanBlockedError, scan_bytes_async
 
 logger = logging.getLogger(__name__)
 
@@ -141,7 +140,7 @@ async def confirm_upload(
     db.add(doc)
     kb.document_count += 1
     kb.status = KnowledgeBaseStatus.PROCESSING
-    kb.updated_at = datetime.now(timezone.utc)
+    kb.updated_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(doc)
 

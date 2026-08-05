@@ -2,9 +2,10 @@
 Health endpoint tests — run without a real DB/Redis (mocked).
 """
 
+from unittest.mock import AsyncMock
+
 import pytest
 from httpx import AsyncClient
-from unittest.mock import AsyncMock, patch
 
 from app.api.v1 import health as health_module
 from app.api.v1.health import CheckResult
@@ -110,3 +111,29 @@ class TestRedisEndpoint:
         resp = await client.get("/health/redis")
         assert resp.status_code == 200
         assert resp.json()["status"] == "ok"
+
+
+class TestEmbeddingHealth:
+    async def test_mock_embedding_is_healthy_in_dev(self, monkeypatch):
+        monkeypatch.setattr(health_module.settings, "ENV", "dev")
+        monkeypatch.setattr(
+            "app.services.embedding_service.should_use_mock_embedding",
+            lambda: True,
+        )
+
+        result = await health_module.check_embedding()
+
+        assert result.status == "ok"
+        assert "mock embeddings in dev" in (result.detail or "")
+
+    async def test_mock_embedding_is_degraded_in_prod(self, monkeypatch):
+        monkeypatch.setattr(health_module.settings, "ENV", "prod")
+        monkeypatch.setattr(
+            "app.services.embedding_service.should_use_mock_embedding",
+            lambda: True,
+        )
+
+        result = await health_module.check_embedding()
+
+        assert result.status == "degraded"
+        assert "mock embeddings in prod" in (result.detail or "")

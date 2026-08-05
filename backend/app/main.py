@@ -7,18 +7,18 @@ from app.api.openai_compat import router as openai_compat_router
 from app.api.v1.health import router as health_router
 from app.api.v1.router import api_router
 from app.core.config import get_settings
+from app.core.langfuse_tracing import langfuse_enabled, shutdown_langfuse
 from app.core.logging import setup_logging
 from app.core.metrics import PrometheusMiddleware, metrics_response, set_app_info
 from app.core.telemetry import setup_telemetry, shutdown_telemetry, traces_enabled
-from app.core.langfuse_tracing import langfuse_enabled, shutdown_langfuse
+from app.services.compliance_service import (
+    account_delete_enabled,
+    account_export_enabled,
+)
 from app.services.moderation_service import (
     input_moderation_enabled,
     prompt_injection_enabled,
     security_input_checks_enabled,
-)
-from app.services.compliance_service import (
-    account_delete_enabled,
-    account_export_enabled,
 )
 from app.services.scan_service import clamav_enabled
 

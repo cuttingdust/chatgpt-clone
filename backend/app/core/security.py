@@ -6,7 +6,7 @@ bcrypt has a 72-byte limit; we pre-hash with SHA-256 to safely handle long input
 """
 
 import hashlib
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import bcrypt
@@ -37,7 +37,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def create_access_token(subject: str, extra_claims: dict[str, Any] | None = None) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(
+    expire = datetime.now(UTC) + timedelta(
         minutes=settings.BACKEND_ACCESS_TOKEN_EXPIRE_MINUTES
     )
     to_encode: dict[str, Any] = {"sub": subject, "exp": expire, "type": "access"}
@@ -47,7 +47,7 @@ def create_access_token(subject: str, extra_claims: dict[str, Any] | None = None
 
 
 def create_refresh_token(subject: str) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(
+    expire = datetime.now(UTC) + timedelta(
         days=settings.BACKEND_REFRESH_TOKEN_EXPIRE_DAYS
     )
     to_encode = {"sub": subject, "exp": expire, "type": "refresh"}

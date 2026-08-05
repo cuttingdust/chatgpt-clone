@@ -2,7 +2,6 @@
 Admin models + API keys tests.
 """
 
-import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -102,7 +101,7 @@ class TestAdminModelsAndKeys:
 
     async def test_disable_model(self, admin_client: AsyncClient):
         token = await _login(admin_client)
-        model_id = "deepseek/deepseek-chat"
+        model_id = "deepseek/deepseek-v4-flash"
         r = await admin_client.patch(
             f"/api/v1/admin/models/{model_id}",
             headers={"Authorization": f"Bearer {token}"},

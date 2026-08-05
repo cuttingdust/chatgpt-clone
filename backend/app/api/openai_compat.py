@@ -18,8 +18,8 @@ from app.db import session as db_session
 from app.db.session import get_db
 from app.models.user import User
 from app.services import model_registry, quota_service, usage_service
-from app.services.moderation_service import ModerationBlockedError, check_user_messages
 from app.services.llm_service import stream_chat
+from app.services.moderation_service import ModerationBlockedError, check_user_messages
 
 router = APIRouter(tags=["openai-compat"])
 

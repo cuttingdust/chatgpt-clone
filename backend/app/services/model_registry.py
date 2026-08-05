@@ -19,7 +19,7 @@ from app.core.config import get_settings
 
 @dataclass(frozen=True)
 class ModelInfo:
-    id: str  # LiteLLM model string, e.g. "deepseek/deepseek-reasoner"
+    id: str  # LiteLLM model string, e.g. "deepseek/deepseek-v4-flash"
     label: str
     provider: str
     supports_reasoning: bool
@@ -30,22 +30,22 @@ class ModelInfo:
 
 _REGISTRY: list[ModelInfo] = [
     ModelInfo(
-        id="deepseek/deepseek-reasoner",
-        label="DeepSeek R1 (推理模型)",
+        id="deepseek/deepseek-v4-flash",
+        label="DeepSeek V4 Flash",
         provider="deepseek",
         supports_reasoning=True,
         supports_vision=False,
-        context_window=64_000,
-        description="深度求索 R1,擅长复杂推理、数学、代码;原生输出思考过程。",
+        context_window=1_048_576,
+        description="DeepSeek V4 高速版，支持思考/非思考双模式，适合日常对话与低延迟任务。",
     ),
     ModelInfo(
-        id="deepseek/deepseek-chat",
-        label="DeepSeek V3",
+        id="deepseek/deepseek-v4-pro",
+        label="DeepSeek V4 Pro",
         provider="deepseek",
-        supports_reasoning=False,
+        supports_reasoning=True,
         supports_vision=False,
-        context_window=64_000,
-        description="深度求索 V3 通用对话模型,响应快、性价比高。",
+        context_window=1_048_576,
+        description="DeepSeek V4 旗舰版，支持思考/非思考双模式，适合复杂推理、代码与 Agent。",
     ),
     ModelInfo(
         id="openai/gpt-4o-mini",
@@ -131,6 +131,36 @@ _REGISTRY: list[ModelInfo] = [
 ]
 
 
+def _configured_deepseek_model() -> ModelInfo | None:
+    """Expose a gateway-specific DeepSeek model configured through the environment."""
+    raw = get_settings().DEEPSEEK_MODEL.strip()
+    if not raw:
+        return None
+    model_id = raw if raw.startswith("deepseek/") else f"deepseek/{raw}"
+    if any(model.id == model_id for model in _REGISTRY):
+        return None
+    name = model_id.split("/", 1)[1]
+    lowered = name.lower()
+    return ModelInfo(
+        id=model_id,
+        label=f"{name} (configured)",
+        provider="deepseek",
+        supports_reasoning=(
+            "reasoner" in lowered
+            or "r1" in lowered
+            or "deepseek-v4" in lowered
+        ),
+        supports_vision=False,
+        context_window=1_048_576 if "deepseek-v4" in lowered else 64_000,
+        description="通过 DEEPSEEK_BASE_URL 配置的 OpenAI-compatible DeepSeek 模型。",
+    )
+
+
+def _models() -> list[ModelInfo]:
+    configured = _configured_deepseek_model()
+    return ([configured] if configured else []) + _REGISTRY
+
+
 def _provider_has_key(provider: str) -> bool:
     settings = get_settings()
     field = {
@@ -151,7 +181,7 @@ def list_models() -> list[dict]:
     settings = get_settings()
     mock_mode = settings.LLM_MOCK_MODE
     out: list[dict] = []
-    for m in _REGISTRY:
+    for m in _models():
         if mock_mode == "always":
             available = True
             mock = True
@@ -179,7 +209,7 @@ def list_models() -> list[dict]:
 
 
 def get_model_ids() -> set[str]:
-    return {m.id for m in _REGISTRY}
+    return {m.id for m in _models()}
 
 
 def is_known_model(model_id: str) -> bool:
@@ -187,7 +217,7 @@ def is_known_model(model_id: str) -> bool:
 
 
 def supports_vision(model_id: str) -> bool:
-    for m in _REGISTRY:
+    for m in _models():
         if m.id == model_id:
             return m.supports_vision
     return False

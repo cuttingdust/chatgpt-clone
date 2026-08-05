@@ -11,8 +11,9 @@ Health check endpoints.
 
 import asyncio
 import time
+from collections.abc import Awaitable
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Literal, cast
 
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -21,8 +22,8 @@ from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.services.search_service import check_search_tool
 from app.services.stt_service import check_stt_tool
-from app.services.tts_service import check_tts_tool
 from app.services.tool_service import safe_calculate
+from app.services.tts_service import check_tts_tool
 
 router = APIRouter(prefix="/health", tags=["health"])
 logger = get_logger(__name__)
@@ -48,11 +49,21 @@ class HealthSummary(BaseModel):
     checks: dict[str, CheckResult]
 
 
+def _tool_check_result(result: tuple[str, str | None]) -> CheckResult:
+    status, detail = result
+    return CheckResult(status=cast(CheckStatus, status), detail=detail)
+
+
+async def _await_tool_check(check: Awaitable[tuple[str, str]]) -> CheckResult:
+    return _tool_check_result(await check)
+
+
 # ---------- Individual checkers ----------
 
 async def check_db() -> CheckResult:
     try:
         from sqlalchemy import text
+
         from app.db.session import engine
 
         t0 = time.monotonic()
@@ -80,7 +91,7 @@ async def _redis_ping_once(timeout_seconds: float) -> float:
         socket_timeout=timeout_seconds,
     )
     try:
-        await asyncio.wait_for(r.ping(), timeout=timeout_seconds)
+        await asyncio.wait_for(cast(Awaitable[bool], r.ping()), timeout=timeout_seconds)
     finally:
         await r.aclose()
     return round((time.monotonic() - t0) * 1000, 2)
@@ -113,7 +124,7 @@ _llm_cache: dict[str, tuple[float, CheckResult]] = {}
 LLM_CACHE_TTL = 30.0
 
 
-async def check_llm(model: str = "deepseek/deepseek-chat") -> CheckResult:
+async def check_llm(model: str = "deepseek/deepseek-v4-flash") -> CheckResult:
     now = time.monotonic()
     if model in _llm_cache:
         cached_at, result = _llm_cache[model]
@@ -128,13 +139,17 @@ async def check_llm(model: str = "deepseek/deepseek-chat") -> CheckResult:
     try:
         import litellm
 
+        from app.services.llm_service import _api_base_for, _api_key_for, _litellm_model_id
+
         t0 = time.monotonic()
         await asyncio.to_thread(
             litellm.completion,
-            model=model,
+            model=_litellm_model_id(model),
             messages=[{"role": "user", "content": "ping"}],
             max_tokens=8,
             timeout=10,
+            api_key=_api_key_for(model) or None,
+            api_base=_api_base_for(model),
         )
         latency = round((time.monotonic() - t0) * 1000, 2)
         result = CheckResult(status="ok", latency_ms=latency)
@@ -177,15 +192,10 @@ async def redis_health() -> CheckResult:
 
 
 def _llm_probe_model() -> str:
-    """Pick a cheap chat model for liveness probe.
-
-    deepseek-reasoner refuses very small max_tokens (it needs room to think),
-    so we prefer a plain chat model when available. Falls back to the
-    configured default otherwise.
-    """
+    """Pick a low-cost model for the provider liveness probe."""
     default = settings.DEFAULT_LLM_MODEL
-    if default.startswith("deepseek/") and "reasoner" in default:
-        return "deepseek/deepseek-chat"
+    if default.startswith("deepseek/"):
+        return "deepseek/deepseek-v4-flash"
     if default.startswith("openai/") and "o1" in default:
         return "openai/gpt-4o-mini"
     return default
@@ -200,6 +210,7 @@ async def check_vector() -> CheckResult:
     """Verify pgvector extension is installed and queryable."""
     try:
         from sqlalchemy import text
+
         from app.db.session import engine
 
         t0 = time.monotonic()
@@ -236,7 +247,11 @@ async def check_embedding() -> CheckResult:
     from app.services import embedding_service
 
     if embedding_service.should_use_mock_embedding():
-        return CheckResult(status="degraded", detail="Using mock embeddings (no provider key)")
+        status: CheckStatus = "ok" if settings.ENV in {"dev", "test"} else "degraded"
+        return CheckResult(
+            status=status,
+            detail=f"Using mock embeddings in {settings.ENV} (no provider key)",
+        )
 
     try:
         t0 = time.monotonic()
@@ -299,26 +314,22 @@ async def calculator_tool_health() -> CheckResult:
 
 @router.get("/tools/web_search", summary="Web search tool health")
 async def web_search_tool_health() -> CheckResult:
-    status, detail = await check_search_tool()
-    return CheckResult(status=status, detail=detail)
+    return _tool_check_result(await check_search_tool())
 
 
 @router.get("/tools/stt", summary="Speech-to-text (Whisper) tool health")
 async def stt_tool_health() -> CheckResult:
-    status, detail = await check_stt_tool()
-    return CheckResult(status=status, detail=detail)
+    return _tool_check_result(await check_stt_tool())
 
 
 @router.get("/tools/tts", summary="Text-to-speech (Edge TTS) tool health")
 async def tts_tool_health() -> CheckResult:
-    status, detail = await check_tts_tool()
-    return CheckResult(status=status, detail=detail)
+    return _tool_check_result(await check_tts_tool())
 
 
 @router.get("/tools/mcp", summary="MCP client health")
 async def mcp_tool_health() -> CheckResult:
-    status, detail = await _check_mcp_tool()
-    return CheckResult(status=status, detail=detail)
+    return _tool_check_result(await _check_mcp_tool())
 
 
 async def _check_mcp_tool() -> tuple[str, str]:
@@ -335,8 +346,7 @@ async def _check_sandbox_tool() -> tuple[str, str]:
 
 @router.get("/tools/sandbox", summary="Docker code sandbox health")
 async def sandbox_tool_health() -> CheckResult:
-    status, detail = await _check_sandbox_tool()
-    return CheckResult(status=status, detail=detail)
+    return _tool_check_result(await _check_sandbox_tool())
 
 
 async def _check_image_gen_tool() -> tuple[str, str]:
@@ -347,8 +357,7 @@ async def _check_image_gen_tool() -> tuple[str, str]:
 
 @router.get("/tools/image_gen", summary="Text-to-image (DALL·E) tool health")
 async def image_gen_tool_health() -> CheckResult:
-    status, detail = await _check_image_gen_tool()
-    return CheckResult(status=status, detail=detail)
+    return _tool_check_result(await _check_image_gen_tool())
 
 
 async def _check_vision_tool() -> tuple[str, str]:
@@ -359,8 +368,7 @@ async def _check_vision_tool() -> tuple[str, str]:
 
 @router.get("/tools/vision", summary="Qwen-VL / multimodal vision health")
 async def vision_tool_health() -> CheckResult:
-    status, detail = await _check_vision_tool()
-    return CheckResult(status=status, detail=detail)
+    return _tool_check_result(await _check_vision_tool())
 
 
 async def _check_token_plan_tool() -> tuple[str, str]:
@@ -371,8 +379,7 @@ async def _check_token_plan_tool() -> tuple[str, str]:
 
 @router.get("/tools/token_plan", summary="Hy Token Plan (TokenHub sk-tp-*) health")
 async def token_plan_tool_health() -> CheckResult:
-    status, detail = await _check_token_plan_tool()
-    return CheckResult(status=status, detail=detail)
+    return _tool_check_result(await _check_token_plan_tool())
 
 
 async def _check_agent_fc_tool() -> tuple[str, str]:
@@ -383,8 +390,7 @@ async def _check_agent_fc_tool() -> tuple[str, str]:
 
 @router.get("/tools/agent_fc", summary="Agent function-calling registry health")
 async def agent_fc_tool_health() -> CheckResult:
-    status, detail = await _check_agent_fc_tool()
-    return CheckResult(status=status, detail=detail)
+    return _tool_check_result(await _check_agent_fc_tool())
 
 
 @router.get("/security", summary="Security layer health (Phase 6.3)")
@@ -395,8 +401,8 @@ async def security_health() -> HealthSummary:
     moderation_status, moderation_detail = await check_moderation_health()
     clamav_status, clamav_detail = await check_clamav_health()
     checks = {
-        "moderation": CheckResult(status=moderation_status, detail=moderation_detail),
-        "clamav": CheckResult(status=clamav_status, detail=clamav_detail),
+        "moderation": _tool_check_result((moderation_status, moderation_detail)),
+        "clamav": _tool_check_result((clamav_status, clamav_detail)),
     }
     overall = _overall_status(checks)
     return HealthSummary(
@@ -419,15 +425,15 @@ async def health_summary() -> HealthSummary:
             check_vector(),
             check_embedding(),
             check_calculator_tool(),
-            check_search_tool(),
-            check_stt_tool(),
-            check_tts_tool(),
-            _check_mcp_tool(),
-            _check_sandbox_tool(),
-            _check_image_gen_tool(),
-            _check_vision_tool(),
-            _check_token_plan_tool(),
-            _check_agent_fc_tool(),
+            _await_tool_check(check_search_tool()),
+            _await_tool_check(check_stt_tool()),
+            _await_tool_check(check_tts_tool()),
+            _await_tool_check(_check_mcp_tool()),
+            _await_tool_check(_check_sandbox_tool()),
+            _await_tool_check(_check_image_gen_tool()),
+            _await_tool_check(_check_vision_tool()),
+            _await_tool_check(_check_token_plan_tool()),
+            _await_tool_check(_check_agent_fc_tool()),
         )
     )
     checks: dict[str, CheckResult] = {
@@ -437,15 +443,15 @@ async def health_summary() -> HealthSummary:
         "vector": vector_result,
         "embedding": embedding_result,
         "tools:calculator": calc_result,
-        "tools:web_search": CheckResult(status=search_result[0], detail=search_result[1]),
-        "tools:stt": CheckResult(status=stt_result[0], detail=stt_result[1]),
-        "tools:tts": CheckResult(status=tts_result[0], detail=tts_result[1]),
-        "tools:mcp": CheckResult(status=mcp_result[0], detail=mcp_result[1]),
-        "tools:sandbox": CheckResult(status=sandbox_result[0], detail=sandbox_result[1]),
-        "tools:image_gen": CheckResult(status=image_gen_result[0], detail=image_gen_result[1]),
-        "tools:vision": CheckResult(status=vision_result[0], detail=vision_result[1]),
-        "tools:token_plan": CheckResult(status=token_plan_result[0], detail=token_plan_result[1]),
-        "tools:agent_fc": CheckResult(status=agent_fc_result[0], detail=agent_fc_result[1]),
+        "tools:web_search": search_result,
+        "tools:stt": stt_result,
+        "tools:tts": tts_result,
+        "tools:mcp": mcp_result,
+        "tools:sandbox": sandbox_result,
+        "tools:image_gen": image_gen_result,
+        "tools:vision": vision_result,
+        "tools:token_plan": token_plan_result,
+        "tools:agent_fc": agent_fc_result,
     }
     # Essential checks (without these the service cannot serve any request).
     # LLM is intentionally NOT essential — if it goes down, users can still

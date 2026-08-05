@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import AnyHttpUrl, field_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Search order: repo root .env (when running uvicorn from backend/) → backend/.env (compose)
@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     # ---------- LLM ----------
     DEEPSEEK_API_KEY: str = ""
     DEEPSEEK_BASE_URL: str = "https://api.deepseek.com/v1"
+    # Optional upstream model override for OpenAI-compatible DeepSeek gateways.
+    # Keep empty when the model selected in the UI should be sent unchanged.
+    DEEPSEEK_MODEL: str = ""
+    DEEPSEEK_THINKING_MODE: Literal["enabled", "disabled"] = "enabled"
+    DEEPSEEK_REASONING_EFFORT: Literal["high", "max"] = "high"
     OPENAI_API_KEY: str = ""
     OPENAI_BASE_URL: str = "https://api.openai.com/v1"
     ANTHROPIC_API_KEY: str = ""
@@ -78,7 +83,7 @@ class Settings(BaseSettings):
     EDGE_TTS_VOICE: str = "zh-CN-XiaoxiaoNeural"
     TTS_MOCK_MODE: Literal["auto", "always", "never"] = "auto"
     TTS_MAX_CHARS: int = 4000
-    DEFAULT_LLM_MODEL: str = "deepseek/deepseek-reasoner"
+    DEFAULT_LLM_MODEL: str = "deepseek/deepseek-v4-flash"
     # auto: real if provider key present else mock; always: force mock; never: force real
     LLM_MOCK_MODE: Literal["auto", "always", "never"] = "auto"
     LLM_TIMEOUT_SECONDS: float = 60.0

@@ -6,7 +6,7 @@ import logging
 from collections.abc import AsyncIterator
 from typing import Any
 
-from app.services import mcp_service, sandbox_service, image_gen_service
+from app.services import image_gen_service, mcp_service, sandbox_service
 from app.services.agent_tool_runner import run_tool_flow
 from app.services.fc_service import should_use_fc, stream_with_tools
 from app.services.llm_service import stream_chat
@@ -44,13 +44,18 @@ async def stream_agent_reply(
     if intent:
         tool_name, arguments = intent
         logger.info("agent: %s intent args=%r", tool_name, arguments)
+
+        async def run_intent_tool() -> str:
+            return await dispatch_tool(tool_name, arguments)
+
+        def format_intent_answer(result: str) -> str:
+            return format_tool_answer(tool_name, result, arguments)
+
         async for ev in run_tool_flow(
             tool_name=tool_name,
             arguments=arguments,
-            run=lambda tn=tool_name, args=arguments: dispatch_tool(tn, args),
-            format_answer=lambda result, tn=tool_name, args=arguments: format_tool_answer(
-                tn, result, args
-            ),
+            run=run_intent_tool,
+            format_answer=format_intent_answer,
         ):
             yield ev
         return

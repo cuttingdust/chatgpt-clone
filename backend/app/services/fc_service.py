@@ -12,11 +12,18 @@ from app.services.agent_tool_runner import run_tool_flow, stream_text_as_content
 from app.services.llm_service import (
     _api_base_for,
     _api_key_for,
+    _completion_kwargs,
+    _is_deepseek_v4,
     _litellm_model_id,
     should_use_mock,
     stream_chat,
 )
-from app.services.tool_registry import dispatch_tool, format_tool_answer, get_tool_schemas, list_tools
+from app.services.tool_registry import (
+    dispatch_tool,
+    format_tool_answer,
+    get_tool_schemas,
+    list_tools,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -65,16 +72,20 @@ async def stream_with_tools(
     timeout = get_settings().LLM_TIMEOUT_SECONDS
 
     try:
-        response = await litellm.acompletion(
-            model=_litellm_model_id(model),
-            messages=history,
-            tools=schemas,
-            tool_choice="auto",
-            stream=False,
-            api_key=api_key or None,
-            api_base=api_base,
-            timeout=timeout,
-        )
+        request_kwargs: dict[str, Any] = {
+            "model": _litellm_model_id(model),
+            "messages": history,
+            "tools": schemas,
+            "stream": False,
+            "api_key": api_key or None,
+            "api_base": api_base,
+            "timeout": timeout,
+            **_completion_kwargs(model),
+        }
+        # DeepSeek V4 thinking mode rejects tool_choice; tools alone are enough.
+        if not _is_deepseek_v4(model):
+            request_kwargs["tool_choice"] = "auto"
+        response = await litellm.acompletion(**request_kwargs)
     except Exception as exc:  # noqa: BLE001
         logger.warning("fc_service: acompletion failed, fallback chat: %s", exc)
         async for ev in stream_chat(history, model):
@@ -86,6 +97,9 @@ async def stream_with_tools(
     tool_calls = getattr(message, "tool_calls", None) or []
 
     if not tool_calls:
+        reasoning = getattr(message, "reasoning_content", None) or ""
+        if reasoning:
+            yield {"type": "reasoning", "delta": reasoning}
         content = getattr(message, "content", None) or ""
         if content:
             async for ev in stream_text_as_content(content):

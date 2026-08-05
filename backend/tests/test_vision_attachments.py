@@ -1,12 +1,11 @@
 """Vision / multimodal attachment helpers."""
 
-import pytest
 
 from app.models.attachment import Attachment, AttachmentStatus
 from app.services.attachment_service import (
     build_user_llm_content,
-    is_image_content_type,
     image_to_data_url,
+    is_image_content_type,
 )
 
 
@@ -50,6 +49,6 @@ def test_build_user_llm_content_non_vision_hint():
         object_key="attachments/u1/a1/pic.png",
         status=AttachmentStatus.READY.value,
     )
-    content = build_user_llm_content("", [att], "deepseek/deepseek-reasoner")
+    content = build_user_llm_content("", [att], "deepseek/deepseek-v4-flash")
     assert isinstance(content, str)
     assert "不支持 Vision" in content

@@ -27,7 +27,7 @@ def main() -> int:
         type="text",
         prompt=DEFAULT_PROMPT,
         labels=["production", "dev"],
-        config={"model": "deepseek/deepseek-reasoner"},
+        config={"model": "deepseek/deepseek-v4-flash"},
     )
     client.flush()
     print("OK: Langfuse prompt chatgpt-clone/chat-default created/updated")

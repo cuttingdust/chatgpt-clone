@@ -37,13 +37,14 @@ def test_interpret_found():
 
 def test_auto_skips_when_clamav_down(monkeypatch):
     monkeypatch.setenv("CLAMAV_ENABLED", "auto")
+    monkeypatch.setattr("app.services.scan_service._ping_clamd", lambda *_args: False)
     _clear_settings()
-    # No clamd on 3310 in CI — should skip without error
     scan_bytes(b"clean file content", source="test")
 
 
 def test_always_raises_when_clamav_down(monkeypatch):
     monkeypatch.setenv("CLAMAV_ENABLED", "always")
+    monkeypatch.setattr("app.services.scan_service._ping_clamd", lambda *_args: False)
     _clear_settings()
     with pytest.raises(ScanBlockedError) as exc:
         scan_bytes(b"data", source="test")

@@ -1,16 +1,16 @@
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from uuid import uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
-from sqlalchemy.dialects.postgresql import ENUM as PgEnum
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, text
+from sqlalchemy.dialects.postgresql import ENUM as PG_ENUM
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.db.types import EmbeddingVector
 
 
-class KnowledgeBaseStatus(str, Enum):
+class KnowledgeBaseStatus(StrEnum):
     READY = "ready"
     PROCESSING = "processing"
     EMPTY = "empty"
@@ -28,7 +28,7 @@ class KnowledgeBase(Base):
     document_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     chunk_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     status: Mapped[KnowledgeBaseStatus] = mapped_column(
-        PgEnum(
+        PG_ENUM(
             KnowledgeBaseStatus,
             name="knowledge_base_status",
             create_type=True,
@@ -38,12 +38,12 @@ class KnowledgeBase(Base):
         nullable=False,
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         nullable=False,
     )
 
@@ -57,7 +57,7 @@ class KnowledgeBase(Base):
         return f"<KnowledgeBase {self.name!r}>"
 
 
-class DocumentStatus(str, Enum):
+class DocumentStatus(StrEnum):
     PENDING = "pending"
     PROCESSING = "processing"
     READY = "ready"
@@ -79,7 +79,7 @@ class Document(Base):
     object_key: Mapped[str] = mapped_column(String(512), nullable=False)
     chunk_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     status: Mapped[DocumentStatus] = mapped_column(
-        PgEnum(
+        PG_ENUM(
             DocumentStatus,
             name="document_status",
             create_type=True,
@@ -90,12 +90,12 @@ class Document(Base):
     )
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         nullable=False,
     )
 
@@ -111,6 +111,21 @@ class Chunk(Base):
     """Text chunk for RAG retrieval with optional pgvector embedding."""
 
     __tablename__ = "chunks"
+    __table_args__ = (
+        Index(
+            "uq_chunks_document_index",
+            "document_id",
+            "chunk_index",
+            unique=True,
+        ),
+        Index(
+            "ix_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+            postgresql_where=text("embedding IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     document_id: Mapped[str] = mapped_column(
@@ -125,7 +140,7 @@ class Chunk(Base):
     page_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     embedding: Mapped[list[float] | None] = mapped_column(EmbeddingVector, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )
 
     document: Mapped[Document] = relationship(back_populates="chunks")

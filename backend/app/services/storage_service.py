@@ -23,7 +23,7 @@ import json
 import logging
 import re
 import uuid
-from typing import IO
+from typing import BinaryIO
 from urllib.parse import quote
 
 import urllib3
@@ -48,11 +48,12 @@ _SAFE_NAME_RE = re.compile(r"[^a-zA-Z0-9._-]+")
 
 # Module-level cached client; rebuilt if settings change
 _client_cache: tuple[Minio, str] | None = None
+_client_cache_key: tuple[str, str, str, bool, str] | None = None
 
 
 def _client() -> tuple[Minio, str]:
     """Return (client, bucket). Built lazily; safe to call repeatedly."""
-    global _client_cache
+    global _client_cache, _client_cache_key
     s = get_settings()
     cache_key = (
         s.MINIO_ENDPOINT,
@@ -61,10 +62,8 @@ def _client() -> tuple[Minio, str]:
         s.MINIO_USE_SSL,
         s.MINIO_BUCKET,
     )
-    if _client_cache is not None:
-        cached_client, cached_bucket = _client_cache
-        if cached_bucket == s.MINIO_BUCKET:
-            return cached_client, cached_bucket
+    if _client_cache is not None and _client_cache_key == cache_key:
+        return _client_cache
 
     http_client = urllib3.PoolManager(
         timeout=urllib3.Timeout(connect=3.0, read=10.0),
@@ -78,13 +77,15 @@ def _client() -> tuple[Minio, str]:
         http_client=http_client,
     )
     _client_cache = (client, s.MINIO_BUCKET)
+    _client_cache_key = cache_key
     return _client_cache
 
 
 def reset_client_cache() -> None:
     """Test hook — drop cached client so settings overrides take effect."""
-    global _client_cache
+    global _client_cache, _client_cache_key
     _client_cache = None
+    _client_cache_key = None
 
 
 def ensure_bucket() -> None:
@@ -283,7 +284,7 @@ def public_url(object_key: str) -> str:
     return f"{base}/{s.MINIO_BUCKET}/{object_key}"
 
 
-def put_object(object_key: str, data: IO[bytes], length: int, content_type: str) -> None:
+def put_object(object_key: str, data: BinaryIO, length: int, content_type: str) -> None:
     """Direct server-side put (used by tests and small admin uploads)."""
     client, bucket = _client()
     client.put_object(bucket, object_key, data, length=length, content_type=content_type)

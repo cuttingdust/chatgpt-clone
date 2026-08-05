@@ -86,7 +86,7 @@ class TestQuotaService:
                 await usage_service.record_usage(
                     db,
                     user_id=user.id,
-                    model="deepseek/deepseek-chat",
+                    model="deepseek/deepseek-v4-flash",
                     prompt_tokens=60,
                     completion_tokens=50,
                     total_tokens=110,

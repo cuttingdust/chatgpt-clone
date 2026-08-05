@@ -13,7 +13,6 @@ from app.db.session import get_db
 from app.main import app
 from app.models import Conversation, Message  # noqa: F401  ensure registered
 
-
 TEST_DB_URL = "sqlite+aiosqlite:///:memory:"
 
 
@@ -67,7 +66,7 @@ class TestConversationCRUD:
         # create
         r = await client.post(
             "/api/v1/conversations",
-            json={"title": "Test", "model": "deepseek/deepseek-reasoner"},
+            json={"title": "Test", "model": "deepseek/deepseek-v4-flash"},
             headers=h,
         )
         assert r.status_code == 201, r.text

@@ -12,6 +12,9 @@ from app.models.user import User
 
 # Rough USD per 1M tokens (prompt, completion) for cost estimates
 _MODEL_RATES: dict[str, tuple[float, float]] = {
+    "deepseek/deepseek-v4-flash": (0.14, 0.28),
+    "deepseek/deepseek-v4-pro": (0.435, 0.87),
+    # Historical estimates retained for already-recorded V3/R1 usage.
     "deepseek/deepseek-reasoner": (0.55, 2.19),
     "deepseek/deepseek-chat": (0.27, 1.10),
     "openai/gpt-4o-mini": (0.15, 0.60),

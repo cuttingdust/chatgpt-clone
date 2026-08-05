@@ -10,7 +10,6 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 
-
 TEST_DB_URL = "sqlite+aiosqlite:///:memory:"
 
 
@@ -66,7 +65,8 @@ class TestModelsApi:
         assert isinstance(body["models"], list)
         assert len(body["models"]) >= 4
         ids = {m["id"] for m in body["models"]}
-        assert "deepseek/deepseek-reasoner" in ids
+        assert "deepseek/deepseek-v4-flash" in ids
+        assert "deepseek/deepseek-v4-pro" in ids
         assert "openai/gpt-4o-mini" in ids
         first = body["models"][0]
         for key in ("id", "label", "provider", "supports_reasoning", "available", "mock"):

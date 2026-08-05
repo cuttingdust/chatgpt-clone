@@ -1,10 +1,10 @@
 import pytest
 
 from app.services.tool_service import (
+    execute_tool,
     extract_calculator_expression,
     extract_search_query,
     safe_calculate,
-    execute_tool,
 )
 
 

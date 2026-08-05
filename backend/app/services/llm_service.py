@@ -8,7 +8,7 @@ Yields normalized event dicts of the form:
     {"type": "error",     "message": "..."}
 
 Two backends:
-- real:  delegates to LiteLLM (DeepSeek-R1 reasoning_content / Claude thinking / OpenAI)
+- real:  delegates to LiteLLM (DeepSeek V4 reasoning_content / Claude thinking / OpenAI)
 - mock:  emits a canned reasoning + content stream so dev works without API keys
 """
 
@@ -82,9 +82,35 @@ def _litellm_model_id(model: str) -> str:
         from app.services.hunyuan_token_plan_service import litellm_model_id as tp_litellm
 
         return tp_litellm(model)
+    if model.startswith("deepseek/"):
+        # The retired V3/R1 ids can still be stored in existing conversations.
+        # Route only those legacy aliases through the configured gateway model;
+        # explicit V4 Flash/Pro selections must remain independently selectable.
+        upstream_name = model.split("/", 1)[1]
+        if upstream_name in {"deepseek-chat", "deepseek-reasoner"}:
+            configured = get_settings().DEEPSEEK_MODEL.strip() or "deepseek-v4-flash"
+            return configured if configured.startswith("deepseek/") else f"deepseek/{configured}"
     if model.startswith("hunyuan/"):
         return f"openai/{model.split('/', 1)[1]}"
     return model
+
+
+def _is_deepseek_v4(model: str) -> bool:
+    upstream = _litellm_model_id(model).split("/", 1)[-1].lower()
+    return upstream.startswith("deepseek-v4-")
+
+
+def _completion_kwargs(model: str) -> dict[str, Any]:
+    """Provider-specific request controls shared by chat and FC calls."""
+    if not _is_deepseek_v4(model):
+        return {}
+    settings = get_settings()
+    kwargs: dict[str, Any] = {
+        "extra_body": {"thinking": {"type": settings.DEEPSEEK_THINKING_MODE}},
+    }
+    if settings.DEEPSEEK_THINKING_MODE == "enabled":
+        kwargs["reasoning_effort"] = settings.DEEPSEEK_REASONING_EFFORT
+    return kwargs
 
 
 def should_use_mock(model: str) -> bool:
@@ -220,6 +246,7 @@ async def _litellm_stream(
             api_base=api_base,
             timeout=timeout,
             stream_options={"include_usage": True},
+            **_completion_kwargs(model),
         )
     except Exception as e:  # noqa: BLE001
         logger.exception("litellm.acompletion failed")
@@ -247,7 +274,7 @@ async def _litellm_stream(
             if delta is None:
                 continue
 
-            # DeepSeek-R1 streams reasoning_content as a separate field
+            # DeepSeek V4 streams thinking output as reasoning_content.
             reasoning = (
                 getattr(delta, "reasoning_content", None)
                 or (delta.get("reasoning_content") if isinstance(delta, dict) else None)

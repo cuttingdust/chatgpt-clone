@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import asyncio
+import inspect
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -118,7 +118,7 @@ async def dispatch_tool(name: str, arguments: dict[str, Any]) -> str:
     if tool is None:
         raise ValueError(f"Unknown tool: {name}")
     outcome = tool.handler(arguments)
-    if asyncio.iscoroutine(outcome):
+    if inspect.isawaitable(outcome):
         return await outcome
     return outcome
 

@@ -5,7 +5,7 @@ from app.api.client_ip import client_ip
 from app.api.deps import require_role
 from app.db.session import get_db
 from app.models.user import User, UserRole
-from app.schemas.admin import ApiKeyCreateRequest, ApiKeyCreatedResponse, ApiKeyPublic
+from app.schemas.admin import ApiKeyCreatedResponse, ApiKeyCreateRequest, ApiKeyPublic
 from app.services import api_key_service, audit_service
 
 router = APIRouter(prefix="/admin/api-keys", tags=["admin-api-keys"])

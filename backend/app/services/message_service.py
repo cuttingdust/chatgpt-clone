@@ -47,7 +47,11 @@ from app.models.conversation import (
 from app.models.user import User
 from app.services import attachment_service, conversation_service, model_registry, usage_service
 from app.services.agent_service import stream_agent_reply
-from app.services.moderation_service import ModerationBlockedError, check_user_text, filter_assistant_text
+from app.services.moderation_service import (
+    ModerationBlockedError,
+    check_user_text,
+    filter_assistant_text,
+)
 from app.services.rag_service import inject_rag_context, retrieve_citations
 
 logger = logging.getLogger(__name__)
@@ -94,10 +98,7 @@ async def _build_message_history(db: AsyncSession, conv: Conversation) -> list[d
         else:
             content = text
 
-        if isinstance(content, str):
-            if not content:
-                continue
-        elif isinstance(content, list):
+        if isinstance(content, (str, list)):
             if not content:
                 continue
         else:

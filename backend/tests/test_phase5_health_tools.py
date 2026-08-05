@@ -1,8 +1,9 @@
 """Phase 5.C — /health/tools/* endpoint tests."""
 
+from unittest.mock import AsyncMock
+
 import pytest
 from httpx import AsyncClient
-from unittest.mock import AsyncMock, patch
 
 from app.api.v1 import health as health_module
 from app.api.v1.health import CheckResult

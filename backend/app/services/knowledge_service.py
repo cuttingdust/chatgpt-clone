@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select
@@ -96,4 +96,4 @@ async def recompute_kb_stats(db: AsyncSession, kb_id: str) -> None:
         kb.status = KnowledgeBaseStatus.PROCESSING
     else:
         kb.status = KnowledgeBaseStatus.READY
-    kb.updated_at = datetime.now(timezone.utc)
+    kb.updated_at = datetime.now(UTC)

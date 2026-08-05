@@ -3,21 +3,27 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 
 import redis
 
 from app.core.config import get_settings
 from app.models.knowledge import Chunk, Document, DocumentStatus
-from app.services import chunk_service, embedding_service, knowledge_service, parse_service, storage_service
+from app.services import (
+    chunk_service,
+    embedding_service,
+    knowledge_service,
+    parse_service,
+    storage_service,
+)
 
 logger = logging.getLogger(__name__)
 
 _LOCK_TTL_SECONDS = 900
 
 
-class IngestOutcome(str, Enum):
+class IngestOutcome(StrEnum):
     PROCESSED = "processed"
     SKIPPED_NOT_FOUND = "skipped_not_found"
     SKIPPED_NOT_PROCESSING = "skipped_not_processing"
@@ -74,7 +80,7 @@ async def run_document_ingest(document_id: str) -> IngestOutcome:
             except ValueError as e:
                 doc.status = DocumentStatus.ERROR
                 doc.error_message = str(e)
-                doc.updated_at = datetime.now(timezone.utc)
+                doc.updated_at = datetime.now(UTC)
                 await knowledge_service.recompute_kb_stats(db, doc.knowledge_base_id)
                 await db.commit()
                 return IngestOutcome.ERROR
@@ -104,7 +110,7 @@ async def run_document_ingest(document_id: str) -> IngestOutcome:
                 doc.chunk_count = len(segments)
                 doc.status = DocumentStatus.READY
                 doc.error_message = None
-                doc.updated_at = datetime.now(timezone.utc)
+                doc.updated_at = datetime.now(UTC)
                 await knowledge_service.recompute_kb_stats(db, doc.knowledge_base_id)
                 await db.commit()
                 logger.info(
@@ -119,7 +125,7 @@ async def run_document_ingest(document_id: str) -> IngestOutcome:
                 if doc:
                     doc.status = DocumentStatus.ERROR
                     doc.error_message = str(exc)[:500]
-                    doc.updated_at = datetime.now(timezone.utc)
+                    doc.updated_at = datetime.now(UTC)
                     await knowledge_service.recompute_kb_stats(db, doc.knowledge_base_id)
                     await db.commit()
                 return IngestOutcome.ERROR

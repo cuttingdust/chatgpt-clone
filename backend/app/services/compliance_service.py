@@ -26,20 +26,12 @@ class ComplianceError(ValueError):
 
 def account_export_enabled() -> bool:
     mode = get_settings().ACCOUNT_EXPORT_ENABLED
-    if mode == "always":
-        return True
-    if mode == "never":
-        return False
-    return True
+    return mode != "never"
 
 
 def account_delete_enabled() -> bool:
     mode = get_settings().ACCOUNT_DELETE_ENABLED
-    if mode == "always":
-        return True
-    if mode == "never":
-        return False
-    return True
+    return mode != "never"
 
 
 def _iso(dt: datetime | None) -> str | None:

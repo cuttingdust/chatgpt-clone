@@ -136,6 +136,11 @@ class TestKnowledgeBases:
             lambda key: f"http://test/{key}",
         )
         monkeypatch.setattr(storage_service, "object_exists", lambda _key: True)
+        monkeypatch.setattr(
+            storage_service,
+            "read_object",
+            lambda _key: (b"# test document", "text/markdown"),
+        )
 
         token = await _token(client, "kb-del-docs@example.com")
         h = {"Authorization": f"Bearer {token}"}

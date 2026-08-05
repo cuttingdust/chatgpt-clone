@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.client_ip import client_ip
 from app.api.deps import require_role
 from app.db.session import get_db
 from app.models.user import User, UserRole

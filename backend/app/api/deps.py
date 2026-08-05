@@ -2,7 +2,7 @@
 FastAPI dependency injectors for current user, DB session, and RBAC checks.
 """
 
-from collections.abc import Iterable
+from collections.abc import Awaitable, Callable, Iterable
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -70,7 +70,7 @@ async def get_api_key_user(
     return user
 
 
-def require_role(*roles: UserRole) -> callable:
+def require_role(*roles: UserRole) -> Callable[..., Awaitable[User]]:
     """Dependency factory: usage `Depends(require_role(UserRole.ADMIN))`."""
     allowed: Iterable[str] = {r.value for r in roles}
 

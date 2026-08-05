@@ -21,9 +21,7 @@ def should_use_mock_embedding() -> bool:
         return False
     if settings.OPENAI_API_KEY:
         return False
-    if settings.DASHSCOPE_API_KEY:
-        return False
-    return True
+    return not settings.DASHSCOPE_API_KEY
 
 
 def mock_embed_text(text: str, *, dim: int = EMBEDDING_DIMENSION) -> list[float]:
@@ -67,7 +65,7 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
 
     try:
         import litellm
-    except ImportError as e:
+    except ImportError:
         logger.warning("litellm missing, falling back to mock embeddings")
         return [mock_embed_text(t, dim=dim) for t in texts]
 

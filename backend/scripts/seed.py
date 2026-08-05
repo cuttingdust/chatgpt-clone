@@ -14,8 +14,8 @@ from sqlalchemy import select
 
 from app.core.config import get_settings
 from app.core.security import hash_password
-from app.db.session import AsyncSessionLocal, engine
 from app.db.base import Base
+from app.db.session import AsyncSessionLocal, engine
 from app.models.user import User, UserRole
 
 

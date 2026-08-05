@@ -20,7 +20,6 @@ logger = logging.getLogger(__name__)
     reject_on_worker_lost=True,
 )
 def ingest_document_task(self, document_id: str) -> str:
-    from app.services.ingest_service import run_document_ingest
 
     try:
         outcome = asyncio.run(run_document_ingest(document_id))

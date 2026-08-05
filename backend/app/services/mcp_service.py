@@ -159,11 +159,11 @@ async def _mock_call_tool(tool_name: str, arguments: dict[str, Any]) -> str:
 
 def _format_tool_result(result: Any) -> str:
     if getattr(result, "isError", False):
-        parts = []
+        error_parts = []
         for block in result.content or []:
             text = getattr(block, "text", None)
-            parts.append(text if text is not None else str(block))
-        raise RuntimeError("\n".join(parts) or "MCP tool returned error")
+            error_parts.append(text if text is not None else str(block))
+        raise RuntimeError("\n".join(error_parts) or "MCP tool returned error")
 
     parts: list[str] = []
     for block in result.content or []:
@@ -188,10 +188,9 @@ async def _call_stdio_tool(
         args=server.args,
         env=server.env,
     )
-    async with stdio_client(params) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-            result = await session.call_tool(tool_name, arguments)
+    async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
+        await session.initialize()
+        result = await session.call_tool(tool_name, arguments)
     return _format_tool_result(result)
 
 
@@ -223,18 +222,20 @@ async def list_tools(server_name: str | None = None) -> list[McpToolInfo]:
             env=server.env,
         )
         try:
-            async with stdio_client(params) as (read, write):
-                async with ClientSession(read, write) as session:
-                    await session.initialize()
-                    listed = await session.list_tools()
-                    for tool in listed.tools:
-                        out.append(
-                            McpToolInfo(
-                                server=server.name,
-                                name=tool.name,
-                                description=(tool.description or "").strip(),
-                            )
+            async with (
+                stdio_client(params) as (read, write),
+                ClientSession(read, write) as session,
+            ):
+                await session.initialize()
+                listed = await session.list_tools()
+                for tool in listed.tools:
+                    out.append(
+                        McpToolInfo(
+                            server=server.name,
+                            name=tool.name,
+                            description=(tool.description or "").strip(),
                         )
+                    )
         except Exception as exc:  # noqa: BLE001
             logger.warning("list_tools failed server=%s: %s", server.name, exc)
     return out

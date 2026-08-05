@@ -91,7 +91,6 @@ async def check_search_tool() -> tuple[str, str]:
     """Return (status, detail) for health probe."""
     settings = get_settings()
     if not settings.TAVILY_API_KEY:
-        sample = mock_web_search("health ping")
         return "ok", "mock mode (TAVILY_API_KEY unset)"
     try:
         out = await tavily_web_search("OpenAI", max_results=1)

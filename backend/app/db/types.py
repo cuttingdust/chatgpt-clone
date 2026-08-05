@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import JSON, Text
 from sqlalchemy.types import TypeDecorator
-from pgvector.sqlalchemy import Vector
 
 EMBEDDING_DIMENSION = 1024
 

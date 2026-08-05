@@ -32,11 +32,7 @@ class ScanBlockedError(Exception):
 def clamav_enabled() -> bool:
     settings = get_settings()
     mode = settings.CLAMAV_ENABLED
-    if mode == "always":
-        return True
-    if mode == "never":
-        return False
-    return True  # auto: scan when daemon reachable
+    return mode != "never"  # auto: scan when daemon reachable
 
 
 def _clamav_required() -> bool:

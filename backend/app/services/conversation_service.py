@@ -1,3 +1,5 @@
+from datetime import UTC
+
 from fastapi import HTTPException, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -93,10 +95,10 @@ async def list_messages(db: AsyncSession, user: User, conv_id: str) -> list[Mess
 
 async def touch_conversation(db: AsyncSession, conv_id: str) -> None:
     """Bump conversation.updated_at so the sidebar list resorts."""
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     await db.execute(
         update(Conversation)
         .where(Conversation.id == conv_id)
-        .values(updated_at=datetime.now(timezone.utc))
+        .values(updated_at=datetime.now(UTC))
     )

@@ -12,7 +12,11 @@ os.environ["DASHSCOPE_API_KEY"] = ""
 
 import pytest_asyncio  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine  # noqa: E402
+from sqlalchemy.ext.asyncio import (  # noqa: E402
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
 from app.core.config import get_settings  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
@@ -86,7 +90,7 @@ class TestOpenAICompat:
         client, _ = openai_client
         r = await client.post(
             "/v1/chat/completions",
-            json={"model": "deepseek/deepseek-chat", "messages": [{"role": "user", "content": "hi"}]},
+            json={"model": "deepseek/deepseek-v4-flash", "messages": [{"role": "user", "content": "hi"}]},
             headers={"Authorization": "Bearer cgpt_invalid"},
         )
         assert r.status_code == 401
@@ -97,7 +101,7 @@ class TestOpenAICompat:
         r = await client.post(
             "/v1/chat/completions",
             json={
-                "model": "deepseek/deepseek-chat",
+                "model": "deepseek/deepseek-v4-flash",
                 "messages": [{"role": "user", "content": "hello openai compat"}],
                 "stream": False,
             },
@@ -118,7 +122,7 @@ class TestOpenAICompat:
             "POST",
             "/v1/chat/completions",
             json={
-                "model": "deepseek/deepseek-chat",
+                "model": "deepseek/deepseek-v4-flash",
                 "messages": [{"role": "user", "content": "stream please"}],
                 "stream": True,
             },
@@ -142,7 +146,7 @@ class TestOpenAICompat:
         token = r.json()["access_token"]
         r = await client.post(
             "/v1/chat/completions",
-            json={"model": "deepseek/deepseek-chat", "messages": [{"role": "user", "content": "hi"}]},
+            json={"model": "deepseek/deepseek-v4-flash", "messages": [{"role": "user", "content": "hi"}]},
             headers={"Authorization": f"Bearer {token}"},
         )
         assert r.status_code == 401
