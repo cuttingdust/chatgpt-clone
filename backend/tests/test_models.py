@@ -67,7 +67,11 @@ class TestModelsApi:
         ids = {m["id"] for m in body["models"]}
         assert "deepseek/deepseek-v4-flash" in ids
         assert "deepseek/deepseek-v4-pro" in ids
+        assert "mimo/mimo-v2.5" in ids
         assert "openai/gpt-4o-mini" in ids
+        mimo = next(m for m in body["models"] if m["id"] == "mimo/mimo-v2.5")
+        assert mimo["supports_reasoning"] is True
+        assert mimo["supports_vision"] is True
         first = body["models"][0]
         for key in ("id", "label", "provider", "supports_reasoning", "available", "mock"):
             assert key in first

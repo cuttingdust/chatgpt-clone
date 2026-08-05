@@ -39,6 +39,26 @@ def test_build_user_llm_content_vision_model(monkeypatch):
     assert content[1]["type"] == "image_url"
 
 
+def test_build_user_llm_content_mimo_vision_model(monkeypatch):
+    att = Attachment(
+        id="a1",
+        user_id="u1",
+        filename="pic.png",
+        content_type="image/png",
+        size_bytes=10,
+        object_key="attachments/u1/a1/pic.png",
+        status=AttachmentStatus.READY.value,
+    )
+    monkeypatch.setattr(
+        "app.services.attachment_service.storage_service.read_object",
+        lambda key: (b"fakepng", "image/png"),
+    )
+    content = build_user_llm_content("描述这张图", [att], "mimo/mimo-v2.5")
+    assert isinstance(content, list)
+    assert content[0]["type"] == "text"
+    assert content[1]["type"] == "image_url"
+
+
 def test_build_user_llm_content_non_vision_hint():
     att = Attachment(
         id="a1",

@@ -98,6 +98,7 @@ class TestAdminModelsAndKeys:
         )
         assert r.status_code == 200
         assert any(p["id"] == "deepseek" for p in r.json())
+        assert any(p["id"] == "mimo" for p in r.json())
 
     async def test_disable_model(self, admin_client: AsyncClient):
         token = await _login(admin_client)

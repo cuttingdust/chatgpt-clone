@@ -48,6 +48,15 @@ _REGISTRY: list[ModelInfo] = [
         description="DeepSeek V4 旗舰版，支持思考/非思考双模式，适合复杂推理、代码与 Agent。",
     ),
     ModelInfo(
+        id="mimo/mimo-v2.5",
+        label="小米 MiMo V2.5",
+        provider="mimo",
+        supports_reasoning=True,
+        supports_vision=True,
+        context_window=262_144,
+        description="小米多模态模型，支持图片理解、推理、代码与 Agent。",
+    ),
+    ModelInfo(
         id="openai/gpt-4o-mini",
         label="GPT-4o mini",
         provider="openai",
@@ -165,6 +174,7 @@ def _provider_has_key(provider: str) -> bool:
     settings = get_settings()
     field = {
         "deepseek": "DEEPSEEK_API_KEY",
+        "mimo": "MIMO_API_KEY",
         "openai": "OPENAI_API_KEY",
         "anthropic": "ANTHROPIC_API_KEY",
         "dashscope": "DASHSCOPE_API_KEY",

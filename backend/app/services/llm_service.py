@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 # Map model prefix → required env key (used for auto-mock detection)
 _PROVIDER_KEY_MAP = {
     "deepseek": "DEEPSEEK_API_KEY",
+    "mimo": "MIMO_API_KEY",
     "openai": "OPENAI_API_KEY",
     "gpt": "OPENAI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
@@ -67,6 +68,8 @@ def _api_base_for(model: str) -> str | None:
     provider = _provider_for(model)
     if provider == "deepseek":
         return settings.DEEPSEEK_BASE_URL or None
+    if provider == "mimo":
+        return settings.MIMO_BASE_URL or None
     if provider in ("openai", "gpt"):
         return settings.OPENAI_BASE_URL or None
     if provider == "hunyuan":
@@ -90,6 +93,12 @@ def _litellm_model_id(model: str) -> str:
         if upstream_name in {"deepseek-chat", "deepseek-reasoner"}:
             configured = get_settings().DEEPSEEK_MODEL.strip() or "deepseek-v4-flash"
             return configured if configured.startswith("deepseek/") else f"deepseek/{configured}"
+    if model.startswith("mimo/"):
+        configured = get_settings().MIMO_MODEL.strip() or model.split("/", 1)[1]
+        upstream_name = configured.split("/", 1)[-1]
+        # MiMo is exposed by an OpenAI-compatible gateway. LiteLLM's `openai/`
+        # prefix selects that protocol while preserving the upstream model name.
+        return f"openai/{upstream_name}"
     if model.startswith("hunyuan/"):
         return f"openai/{model.split('/', 1)[1]}"
     return model

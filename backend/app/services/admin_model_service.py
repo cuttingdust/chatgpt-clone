@@ -13,6 +13,7 @@ DISABLED_MODELS_KEY = "admin:disabled_model_ids"
 
 PROVIDER_ENV_FIELDS = {
     "deepseek": ("DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL"),
+    "mimo": ("MIMO_API_KEY", "MIMO_BASE_URL"),
     "openai": ("OPENAI_API_KEY", "OPENAI_BASE_URL"),
     "anthropic": ("ANTHROPIC_API_KEY", None),
     "dashscope": ("DASHSCOPE_API_KEY", None),

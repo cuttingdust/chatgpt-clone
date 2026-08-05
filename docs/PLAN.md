@@ -68,7 +68,24 @@ isProject: false
 
 ---
 
-## 当前进度快照（截至 2026-05-29）
+## 维护阶段快照（截至 2026-08-05）
+
+> 计划来源：home 机器 Cursor 原始计划 `~/.cursor/plans/chatgpt-like_q&a_system_plan_85b36854.plan.md`。仓库中的本文档是持续维护版本，也是当前开发计划的唯一基线。
+
+Phase 0–6 已全部完成，项目进入兼容性升级、体验修复和运行手册完善阶段。最近完成：
+
+| 维护项 | 状态 | 结果 |
+|--------|------|------|
+| DeepSeek 模型升级 | ✅ | 默认模型同步到 DeepSeek V4 Flash / Pro，并兼容 reasoning、正文和工具调用流 |
+| 小米 MiMo V2.5 | ✅ | 新增独立多模态模型入口，支持图片理解并使用专属 Key/Base URL 配置 |
+| 前端工具链升级 | ✅ | Next.js 16.3、React 19.2，生产构建和 Docker Playwright E2E 可用 |
+| 流式等待反馈 | ✅ | 发送后立即显示“正在等待模型…”，首段 reasoning/content/tool_call 到达后切换状态 |
+| 开发环境文档 | ✅ | 新增 WSL 依赖安装、本地启动验收和代理 `502` 排障说明 |
+| 回归基线 | ✅ | 后端 pytest 202 项、前端 Vitest 69 项通过；Ruff、Mypy、ESLint、TypeScript、Alembic 检查通过 |
+
+后续任务继续遵循原 Cursor 计划的四条原则：先前端 Mock 后后端、健康检查贯穿、子阶段可独立交付、推理过程作为一等数据流。每项改动完成时同步更新本文档和相应测试/Runbook。
+
+## MVP 收尾快照（截至 2026-05-29）
 
 > **收尾文档**：[docs/README.md](./README.md)（产品设计 / 需求 / 架构 / 测试用例 / 验收报告）
 
