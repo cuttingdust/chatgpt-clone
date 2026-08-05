@@ -10,6 +10,7 @@
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | **代码与架构设计文档**（模块、接口、数据、部署） |
 | [TEST_CASES.md](./TEST_CASES.md) | **测试用例**（单元/集成/E2E/Smoke） |
 | [ACCEPTANCE_REPORT.md](./ACCEPTANCE_REPORT.md) | **验收报告**（MVP 交付结论与证据） |
+| [DEPENDENCY_SETUP.md](./DEPENDENCY_SETUP.md) | **新人开发环境与依赖安装**（Windows/WSL2 + Docker） |
 | [runbooks/SLO.md](./runbooks/SLO.md) | SLO 与可用性目标 |
 | [runbooks/alerts.md](./runbooks/alerts.md) | 告警配置 Runbook |
 
