@@ -83,7 +83,12 @@ export default function ChatPage({ conversationId }: ChatPageProps) {
     null,
   );
   const [regionSelectLoading, setRegionSelectLoading] = useState(false);
-  const mobileSidebar = useMobileSidebar();
+  const {
+    isMobile: isMobileSidebar,
+    open: isMobileSidebarOpen,
+    toggle: toggleMobileSidebar,
+    close: closeMobileSidebar,
+  } = useMobileSidebar();
 
   const activeModelId = activeConv?.model ?? defaultModel;
   const activeModel = activeModelId ? getModel(activeModelId) : undefined;
@@ -220,8 +225,8 @@ export default function ChatPage({ conversationId }: ChatPageProps) {
   }, [conversationId, isStreaming, focusInput]);
 
   useEffect(() => {
-    mobileSidebar.close();
-  }, [conversationId, mobileSidebar.close]);
+    closeMobileSidebar();
+  }, [conversationId, closeMobileSidebar]);
 
   async function handleNewChat() {
     try {
@@ -505,19 +510,18 @@ export default function ChatPage({ conversationId }: ChatPageProps) {
     }
   }
 
-  const showStreamingBubble =
-    isStreaming &&
-    (streamingReasoning || streamingContent || streamingCitations.length > 0 || streamingToolCalls.length > 0);
+  // Show feedback immediately after submit; do not wait for the first SSE event.
+  const showStreamingBubble = isStreaming;
 
   return (
     <AuthGuard>
       <div className="flex h-[100dvh] overflow-hidden">
-        {mobileSidebar.isMobile && mobileSidebar.open && (
+        {isMobileSidebar && isMobileSidebarOpen && (
           <button
             type="button"
             aria-label="关闭菜单"
             className="fixed inset-0 z-40 bg-black/40"
-            onClick={mobileSidebar.close}
+            onClick={closeMobileSidebar}
             data-testid="chat-sidebar-backdrop"
           />
         )}
@@ -525,25 +529,25 @@ export default function ChatPage({ conversationId }: ChatPageProps) {
         <Sidebar
           conversations={conversations}
           onNewChat={() => void handleNewChat()}
-          onNavigate={mobileSidebar.close}
+          onNavigate={closeMobileSidebar}
           className={cn(
-            mobileSidebar.isMobile &&
+            isMobileSidebar &&
               "fixed inset-y-0 left-0 z-50 bg-background shadow-lg transition-transform duration-200 ease-out",
-            mobileSidebar.isMobile && !mobileSidebar.open && "-translate-x-full pointer-events-none",
+            isMobileSidebar && !isMobileSidebarOpen && "-translate-x-full pointer-events-none",
           )}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="relative z-40 flex h-14 shrink-0 items-center justify-between gap-2 overflow-visible border-b bg-background px-3 sm:px-4">
             <div className="flex min-w-0 flex-1 items-center gap-2">
-              {mobileSidebar.isMobile && (
+              {isMobileSidebar && (
                 <Button
                   type="button"
                   variant="outline"
                   size="icon"
                   className="shrink-0"
                   aria-label="打开菜单"
-                  onClick={mobileSidebar.toggle}
+                  onClick={toggleMobileSidebar}
                   data-testid="chat-menu-btn"
                 >
                   <Menu className="h-4 w-4" />

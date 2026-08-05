@@ -6,9 +6,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  experimental: {
-    instrumentationHook: false,
-  },
   async rewrites() {
     const otlpBase = (
       process.env.OTEL_EXPORTER_OTLP_ENDPOINT ?? "http://localhost:4318"

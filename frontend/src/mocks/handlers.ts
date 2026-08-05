@@ -50,12 +50,23 @@ const mockAdminUsers: MockAdminUserRow[] = [
 
 const mockAdminModels = [
   {
-    id: "deepseek/deepseek-reasoner",
-    label: "DeepSeek R1 (推理模型)",
+    id: "deepseek/deepseek-v4-flash",
+    label: "DeepSeek V4 Flash",
     provider: "deepseek",
     supports_reasoning: true,
-    context_window: 64000,
-    description: "深度求索 R1,擅长复杂推理、数学、代码。",
+    context_window: 1048576,
+    description: "DeepSeek V4 高速版，支持思考/非思考双模式。",
+    available: true,
+    mock: true,
+    enabled: true,
+  },
+  {
+    id: "deepseek/deepseek-v4-pro",
+    label: "DeepSeek V4 Pro",
+    provider: "deepseek",
+    supports_reasoning: true,
+    context_window: 1048576,
+    description: "DeepSeek V4 旗舰版，适合复杂推理、代码与 Agent。",
     available: true,
     mock: true,
     enabled: true,
@@ -122,7 +133,7 @@ const conversations: Conversation[] = [
   {
     id: "conv-1",
     title: "什么是 RAG？",
-    model: "deepseek/deepseek-reasoner",
+    model: "deepseek/deepseek-v4-flash",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   },
@@ -355,15 +366,25 @@ export const handlers = [
 
   http.get(`${API}/api/v1/models`, () =>
     HttpResponse.json({
-      default: "deepseek/deepseek-reasoner",
+      default: "deepseek/deepseek-v4-flash",
       models: [
         {
-          id: "deepseek/deepseek-reasoner",
-          label: "DeepSeek R1 (推理模型)",
+          id: "deepseek/deepseek-v4-flash",
+          label: "DeepSeek V4 Flash",
           provider: "deepseek",
           supports_reasoning: true,
-          context_window: 64000,
-          description: "深度求索 R1,擅长复杂推理、数学、代码。",
+          context_window: 1048576,
+          description: "DeepSeek V4 高速版，支持思考/非思考双模式。",
+          available: true,
+          mock: true,
+        },
+        {
+          id: "deepseek/deepseek-v4-pro",
+          label: "DeepSeek V4 Pro",
+          provider: "deepseek",
+          supports_reasoning: true,
+          context_window: 1048576,
+          description: "DeepSeek V4 旗舰版，适合复杂推理、代码与 Agent。",
           available: true,
           mock: true,
         },
@@ -642,7 +663,7 @@ export const handlers = [
     const conv: Conversation = {
       id: `conv-${Date.now()}`,
       title: body.title ?? "新对话",
-      model: "deepseek/deepseek-reasoner",
+      model: "deepseek/deepseek-v4-flash",
       created_at: now,
       updated_at: now,
     };
@@ -758,7 +779,7 @@ export const handlers = [
           enc.encode(
             sse("done", {
               message_id: assistantId,
-              model: "deepseek/deepseek-reasoner",
+              model: "deepseek/deepseek-v4-flash",
               status: "completed",
               usage: { prompt_tokens: 42, completion_tokens: 128, total_tokens: 170 },
               reasoning_duration_ms: 3200,
@@ -774,7 +795,7 @@ export const handlers = [
           content: answer,
           reasoning_content: reasoning,
           reasoning_duration_ms: 3200,
-          model: "deepseek/deepseek-reasoner",
+          model: "deepseek/deepseek-v4-flash",
           status: "completed",
           citations: citations.length ? citations : undefined,
           created_at: new Date().toISOString(),
@@ -882,7 +903,7 @@ export const handlers = [
 
   http.get(`${API}/api/v1/admin/usage/by-model`, () =>
     HttpResponse.json([
-      { model: "deepseek/deepseek-reasoner", requests: 28, tokens: 98000, cost_usd: 0.12 },
+      { model: "deepseek/deepseek-v4-flash", requests: 28, tokens: 98000, cost_usd: 0.12 },
       { model: "openai/gpt-4o-mini", requests: 14, tokens: 30400, cost_usd: 0.0656 },
     ]),
   ),
@@ -900,7 +921,7 @@ export const handlers = [
       {
         id: "usage-1",
         user_email: "admin@test.local",
-        model: "deepseek/deepseek-reasoner",
+        model: "deepseek/deepseek-v4-flash",
         total_tokens: 820,
         cost_usd: 0.0012,
         latency_ms: 1400,

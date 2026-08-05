@@ -37,7 +37,10 @@ export function useBackendSpeechInput(options: UseBackendSpeechInputOptions = {}
   const chunksRef = useRef<Blob[]>([]);
   const mimeRef = useRef("audio/webm");
   const callbacksRef = useRef(options);
-  callbacksRef.current = options;
+
+  useEffect(() => {
+    callbacksRef.current = options;
+  }, [options]);
 
   useEffect(() => {
     setSupported(isMediaRecorderSupported());

@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MarkdownRenderer } from "@/components/chat/markdown-renderer";
 import { ReadAloudButton } from "@/components/chat/read-aloud-button";
@@ -47,6 +47,8 @@ export function MessageBubble({
   const content = streamingContent ?? message.content;
   const citations = streamingCitations ?? message.citations ?? [];
   const toolSteps = streamingToolCalls ?? toolCalls ?? message.tool_calls ?? [];
+  const isWaitingForModel =
+    !isUser && isStreaming && !reasoning && !content && toolSteps.length === 0;
   const { supported: ttsSupported, speaking, loading: ttsLoading, toggleSpeak } = useReadAloud(
     message.id,
     token,
@@ -83,9 +85,20 @@ export function MessageBubble({
           </>
         ) : (
           <div>
+            {isWaitingForModel && (
+              <div
+                className="flex items-center gap-2 text-sm text-muted-foreground"
+                role="status"
+                aria-live="polite"
+                data-testid="model-waiting-indicator"
+              >
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>正在等待模型…</span>
+              </div>
+            )}
             {toolSteps.length > 0 && <ToolCallBlock steps={toolSteps} />}
             <MarkdownRenderer content={content} />
-            {isStreaming && (
+            {isStreaming && !!content && (
               <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-foreground" />
             )}
             {!isUser && citations.length > 0 && <CitationBadges citations={citations} />}

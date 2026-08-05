@@ -33,7 +33,10 @@ export function useSpeechInput(options: UseSpeechInputOptions = {}) {
   const listeningRef = useRef(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const callbacksRef = useRef(options);
-  callbacksRef.current = options;
+
+  useEffect(() => {
+    callbacksRef.current = options;
+  }, [options]);
 
   useEffect(() => {
     setSupported(isSpeechRecognitionSupported());

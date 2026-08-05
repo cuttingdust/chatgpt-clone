@@ -914,11 +914,24 @@ test-fe: ## 前端测试
 
 .PHONY: test-be
 test-be: ## 后端测试
-	cd backend && pytest
+	cd backend && uv run pytest
 
 .PHONY: e2e
 e2e: ## Playwright E2E (需先启动 backend uvicorn + LLM_MOCK_MODE=always)
 	cd frontend && npx playwright test
+
+PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v1.62.1-noble
+
+.PHONY: e2e-docker
+e2e-docker: ## Docker Playwright E2E（WSL 无需安装浏览器系统库）
+	docker run --rm --ipc=host \
+		-v "$(CURDIR):/work" \
+		-w /work/frontend \
+		-e PLAYWRIGHT_BASE_URL=http://localhost:3000 \
+		$(PLAYWRIGHT_IMAGE) \
+		bash -lc 'node e2e/docker-port-proxy.mjs & \
+			proxy_pid=$$!; trap "kill $$proxy_pid" EXIT; \
+			npx playwright test --config=playwright.docker.config.ts'
 
 .PHONY: e2e-install
 e2e-install: ## 安装 Playwright 浏览器(首次)

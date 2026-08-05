@@ -20,12 +20,18 @@ function waitSourceBuffer(sourceBuffer: SourceBuffer): Promise<void> {
   });
 }
 
+function copyToArrayBuffer(value: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(value.byteLength);
+  copy.set(value);
+  return copy.buffer;
+}
+
 async function readStreamToBlob(
   body: ReadableStream<Uint8Array>,
   contentType: string,
   signal?: AbortSignal,
 ): Promise<Blob> {
-  const chunks: Uint8Array[] = [];
+  const chunks: ArrayBuffer[] = [];
   const reader = body.getReader();
   while (true) {
     if (signal?.aborted) {
@@ -34,7 +40,7 @@ async function readStreamToBlob(
     }
     const { done, value } = await reader.read();
     if (done) break;
-    if (value?.length) chunks.push(value);
+    if (value?.length) chunks.push(copyToArrayBuffer(value));
   }
   return new Blob(chunks, { type: contentType });
 }
@@ -84,7 +90,7 @@ async function playMpegWithMediaSource(
   const objectUrl = URL.createObjectURL(mediaSource);
   const audio = new Audio(objectUrl);
   onAudioElement?.(audio);
-  const chunks: Uint8Array[] = [];
+  const chunks: ArrayBuffer[] = [];
   const reader = body.getReader();
 
   try {
@@ -119,9 +125,10 @@ async function playMpegWithMediaSource(
                 }
                 if (!value?.length) continue;
 
-                chunks.push(value);
+                const chunk = copyToArrayBuffer(value);
+                chunks.push(chunk);
                 await waitSourceBuffer(sourceBuffer);
-                sourceBuffer.appendBuffer(value);
+                sourceBuffer.appendBuffer(chunk);
 
                 if (!started) {
                   started = true;

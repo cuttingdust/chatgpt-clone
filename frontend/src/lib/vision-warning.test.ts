@@ -13,8 +13,8 @@ const imageAtt: ChatAttachment = {
 };
 
 const textModel: ModelInfo = {
-  id: "deepseek/deepseek-chat",
-  label: "DeepSeek V3",
+  id: "deepseek/deepseek-v4-flash",
+  label: "DeepSeek V4 Flash",
   provider: "deepseek",
   supports_reasoning: false,
   supports_vision: false,
@@ -38,7 +38,7 @@ describe("vision-warning", () => {
   it("builds hint from available vision models", () => {
     expect(
       visionCapableModelHint([
-        { ...textModel, label: "DeepSeek V3", supports_vision: false },
+        { ...textModel, label: "DeepSeek V4 Flash", supports_vision: false },
         { ...textModel, id: "openai/gpt-4o", label: "GPT-4o", supports_vision: true },
       ]),
     ).toBe("GPT-4o");

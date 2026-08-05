@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, Loader2, Trash2 } from "lucide-react";
 import { AuthGuard } from "@/components/auth/auth-guard";
@@ -14,14 +14,11 @@ import { deleteKnowledgeBase } from "@/lib/knowledge";
 import { useAuthStore } from "@/stores/auth-store";
 import type { Document, KnowledgeBase } from "@/types/knowledge";
 
-interface KnowledgeDetailPageProps {
-  params: { id: string };
-}
-
 const POLL_MS = 2000;
 
-export default function KnowledgeDetailPage({ params }: KnowledgeDetailPageProps) {
+export default function KnowledgeDetailPage() {
   const router = useRouter();
+  const { id: knowledgeBaseId } = useParams<{ id: string }>();
   const token = useAuthStore((s) => s.accessToken);
   const [kb, setKb] = useState<KnowledgeBase | null>(null);
   const [documents, setDocuments] = useState<Document[]>([]);
@@ -37,7 +34,7 @@ export default function KnowledgeDetailPage({ params }: KnowledgeDetailPageProps
     setError(null);
     try {
       const data = await apiFetch<KnowledgeBase>(
-        `/api/v1/knowledge-bases/${params.id}`,
+        `/api/v1/knowledge-bases/${knowledgeBaseId}`,
         {},
         token,
       );
@@ -47,19 +44,19 @@ export default function KnowledgeDetailPage({ params }: KnowledgeDetailPageProps
     } finally {
       setLoading(false);
     }
-  }, [token, params.id]);
+  }, [token, knowledgeBaseId]);
 
   const loadDocuments = useCallback(async () => {
     if (!token) return;
     try {
-      const rows = await listDocuments(token, params.id);
+      const rows = await listDocuments(token, knowledgeBaseId);
       setDocuments(rows);
     } catch (e) {
       setError((e as Error).message || "文档列表加载失败");
     } finally {
       setDocsLoading(false);
     }
-  }, [token, params.id]);
+  }, [token, knowledgeBaseId]);
 
   const refreshAll = useCallback(async () => {
     await Promise.all([loadKb(), loadDocuments()]);
@@ -98,7 +95,7 @@ export default function KnowledgeDetailPage({ params }: KnowledgeDetailPageProps
     setDeletingId(doc.id);
     setError(null);
     try {
-      await deleteDocument(token, params.id, doc.id);
+      await deleteDocument(token, knowledgeBaseId, doc.id);
       setDocuments((prev) => prev.filter((d) => d.id !== doc.id));
       await loadKb();
     } catch (e) {
@@ -120,7 +117,7 @@ export default function KnowledgeDetailPage({ params }: KnowledgeDetailPageProps
     setDeletingKb(true);
     setError(null);
     try {
-      await deleteKnowledgeBase(token, params.id);
+      await deleteKnowledgeBase(token, knowledgeBaseId);
       router.push("/knowledge");
     } catch (e) {
       setError((e as Error).message || "删除知识库失败");
@@ -193,12 +190,12 @@ export default function KnowledgeDetailPage({ params }: KnowledgeDetailPageProps
 
             <section className="mt-8 space-y-6" data-testid="kb-documents-section">
               <DocumentUploader
-                kbId={params.id}
+                kbId={knowledgeBaseId}
                 token={token}
                 onUploaded={handleUploaded}
               />
               <DocumentList
-                kbId={params.id}
+                kbId={knowledgeBaseId}
                 token={token}
                 documents={documents}
                 loading={docsLoading}
