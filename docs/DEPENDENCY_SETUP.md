@@ -200,6 +200,8 @@ make fe
 
 ## 11. 验证安装
 
+完整的启动验收步骤、预期状态和 WSL 代理 `502` 排障见 [本地开发启动与健康验收 Runbook](./runbooks/local-development.md)。
+
 先检查健康状态：
 
 ```bash
@@ -231,6 +233,18 @@ make e2e-docker
 ```
 
 测试聊天流程时建议以 `LLM_MOCK_MODE=always` 启动后端，避免消耗真实 API 额度。
+
+快速确认本地 HTTP 时建议显式绕过代理：
+
+```bash
+curl --noproxy '*' -sS -o /dev/null -w 'frontend=%{http_code}\n' \
+  http://localhost:3000/login
+curl --noproxy '*' -sS -o /dev/null -w 'backend=%{http_code}\n' \
+  http://localhost:8000/
+curl --noproxy '*' -fsS http://localhost:8000/health/summary
+```
+
+如果普通 `curl` 返回 `502`，但以上命令成功，通常是 WSL 代理环境干扰本地请求，服务本身没有异常。
 
 ## 12. 日常更新依赖
 

@@ -13,6 +13,7 @@
 | [DEPENDENCY_SETUP.md](./DEPENDENCY_SETUP.md) | **新人开发环境与依赖安装**（Windows/WSL2 + Docker） |
 | [runbooks/SLO.md](./runbooks/SLO.md) | SLO 与可用性目标 |
 | [runbooks/alerts.md](./runbooks/alerts.md) | 告警配置 Runbook |
+| [runbooks/local-development.md](./runbooks/local-development.md) | 本地开发启动、健康验收与 WSL 代理排障 |
 
 ## 快速启动
 
